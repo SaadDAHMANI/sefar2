@@ -6,7 +6,9 @@ use sefar2::prelude::*;
 
 fn main() {
     println!("Hello, Sefar2!");
-    pso_sphere_sequential_test1();
+    //  pso_sphere_sequential_test1();
+    //  pso_sphere_sequential_print_simple_test();
+    pso_sphere_sequential_print_every_test();
     //  pso_sphere_parallel_test1();
 }
 
@@ -41,6 +43,52 @@ fn pso_sphere_sequential_test1() {
 }
 
 #[allow(dead_code)]
+fn pso_sphere_sequential_print_simple_test() {
+    eprintln!("--> Sphere - PSO - Sequential. Test 2.");
+
+    let config = PsoConfig {
+        c1: 2.0,
+        c2: 2.0,
+        swarm_size: 10,
+        max_iterations: 50,
+    };
+
+    let mut problem = Sphere::new(4);
+
+    let mut algox = Pso::new(config, Sequential).with_callback(print_simple());
+
+    if let Ok(output) = algox.optimize(&mut problem) {
+        println!(
+            "Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
+            output.best_fitness, output.best_genome, output.evaluations
+        );
+    }
+}
+
+#[allow(dead_code)]
+fn pso_sphere_sequential_print_every_test() {
+    eprintln!("--> Sphere - PSO - Sequential. Test 3.");
+
+    let config = PsoConfig {
+        c1: 2.0,
+        c2: 2.0,
+        swarm_size: 10,
+        max_iterations: 70,
+    };
+
+    let mut problem = Sphere::new(4);
+
+    let mut algox = Pso::new(config, Sequential).with_callback(print_every(10));
+
+    if let Ok(output) = algox.optimize(&mut problem) {
+        println!(
+            "Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
+            output.best_fitness, output.best_genome, output.evaluations
+        );
+    }
+}
+
+#[allow(dead_code)]
 fn pso_sphere_parallel_test1() {
     eprintln!("--> Sphere - PSO - Parallel.");
 
@@ -63,4 +111,28 @@ fn pso_sphere_parallel_test1() {
             algo.evaluator.threads()
         );
     };
+}
+
+///
+/// Print simple message on optimization progression.
+///
+#[allow(dead_code)]
+fn print_simple() -> impl FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> {
+    move |p| {
+        eprintln!("iter: {}; best-fit: {:.5}.", p.iteration, p.best_fitness);
+        ControlFlow::Continue(())
+    }
+}
+
+///
+/// Print optimization progression every n iterations
+///
+#[allow(dead_code)]
+fn print_every(n: usize) -> impl FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> {
+    move |p| {
+        if n != 0 && p.iteration % n == 0 {
+            eprintln!("iter: {}; best-fit: {:.5}.", p.iteration, p.best_fitness);
+        }
+        ControlFlow::Continue(())
+    }
 }
