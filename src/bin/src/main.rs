@@ -22,6 +22,7 @@ fn pso_sphere_sequential_test1() {
         c2: 2.0,
         swarm_size: 20,
         stopping: Stopping::default(),
+        boundary: BoundaryHandling::Clamp,
     };
 
     let mut problem = Sphere::new(5);
@@ -52,6 +53,7 @@ fn pso_sphere_sequential_print_simple_test() {
         c2: 2.0,
         swarm_size: 10,
         stopping: Stopping::default(),
+        boundary: BoundaryHandling::Clamp,
     };
 
     let mut problem = Sphere::new(4);
@@ -75,6 +77,7 @@ fn pso_sphere_sequential_print_every_test() {
         c2: 2.0,
         swarm_size: 5,
 
+        boundary: BoundaryHandling::Clamp,
         stopping: Stopping::default(),
     };
 
@@ -101,12 +104,13 @@ fn pso_sphere_parallel_test1() -> Result<(), sefar2::prelude::Error> {
         c1: 2.0,
         c2: 2.0,
         swarm_size: 20,
-        stopping: Stopping::default(),
+        stopping: Stopping::default().with_max_iterations(100),
+        boundary: BoundaryHandling::Clamp,
     };
 
     let mut problem = Sphere::new(5);
 
-    let mut algo = Pso::new(config.clone(), Parallel::new(2)?);
+    let mut algo = Pso::new(config.clone(), Parallel::new(2)?).with_callback(print_every(10));
 
     if let Ok(output) = algo.optimize(&mut problem) {
         println!(
@@ -128,6 +132,7 @@ fn pso_sphere_parallel_print_every() -> Result<(), sefar2::prelude::Error> {
         c2: 2.0,
         swarm_size: 20,
 
+        boundary: BoundaryHandling::Clamp,
         stopping: Stopping::default(),
     };
 

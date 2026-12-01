@@ -3,17 +3,20 @@
 use std::ops::ControlFlow;
 use std::time::Instant;
 
-use crate::core::{
-    callback::{Callback, Progress},
-    error::Error,
-    evaluator::Evaluator,
-    optimizer::Optimizer,
-    problem::SingleObjectiveReal,
-    result::SingleResult,
-    stopping::{StopReason, Stopping},
-    validate::{check_not_nan, check_not_nan_one, validate_bounds},
-};
 use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
+use crate::{
+    core::{
+        callback::{Callback, Progress},
+        error::Error,
+        evaluator::Evaluator,
+        optimizer::Optimizer,
+        problem::SingleObjectiveReal,
+        result::SingleResult,
+        stopping::{StopReason, Stopping},
+        validate::{check_not_nan, check_not_nan_one, validate_bounds},
+    },
+    operators::boundary::BoundaryHandling,
+};
 
 pub struct Pso<'a, E> {
     pub config: PsoConfig,
@@ -208,13 +211,10 @@ where
                 }
                 //------------------------------------
                 for j in 0..dim {
-                    if particles[k][j] > ub[j] {
-                        particles[k][j] = ub[j];
-                    }
-
-                    if particles[k][j] < lb[j] {
-                        particles[k][j] = lb[j];
-                    }
+                    let _ =
+                        self.config
+                            .boundary
+                            .apply(&mut particles[k][j], lb[j], ub[j], &mut rng);
                 }
             }
 
@@ -256,9 +256,17 @@ pub struct PsoConfig {
     // pub inertia_end: f64,
     pub c1: f64,
     pub c2: f64,
+    /// Define how PSO update particle position if it is out of bounds.
+    pub boundary: BoundaryHandling,
 }
 impl PsoConfig {
     pub fn validate(&self) -> Result<(), Error> {
+        if self.swarm_size == 0 {
+            return Err(Error::InvalidConfig(
+                "swarm_size parameter (PSO) should be greater than 0!".into(),
+            ));
+        }
+
         if self.c1 < 0.0 {
             return Err(Error::InvalidConfig(
                 "C1 parameter (PSO) should be greater than 0!".into(),
@@ -302,6 +310,7 @@ impl Default for PsoConfig {
             },
             c1: 2.0,
             c2: 2.0,
+            boundary: BoundaryHandling::Clamp,
         }
     }
 }
@@ -314,5 +323,22 @@ mod pso_tests {
     fn pso_default_config_test() {
         let cfg = PsoConfig::default();
         assert_eq!(cfg.validate(), Ok(()));
+    }
+
+    #[test]
+    fn pso_swarm_null_test() {
+        let cfg = PsoConfig {
+            swarm_size: 0,
+            stopping: Stopping::default().with_max_iterations(77),
+            c1: 1.0,
+            c2: 1.0,
+            boundary: BoundaryHandling::Clamp,
+        };
+        assert_eq!(
+            cfg.validate(),
+            Err(Error::InvalidConfig(
+                "swarm_size parameter (PSO) should be greater than 0!".into(),
+            ))
+        );
     }
 }
