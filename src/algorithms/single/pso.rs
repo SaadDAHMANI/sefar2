@@ -8,7 +8,7 @@ use crate::core::{
     optimizer::Optimizer,
     problem::SingleObjectiveReal,
     result::SingleResult,
-    validate::{check_finite, validate_bounds},
+    validate::{check_finite, check_finite_one, validate_bounds},
 };
 
 use std::ops::ControlFlow;
@@ -94,6 +94,7 @@ where
         let mut gbest_x = real_uniform_one(&bounds, &mut rng);
         // evaluate the 1st best solution
         let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
+        check_finite_one(gbest_x_fit)?;
 
         let mut particles = real_uniform(nop, &bounds, &mut rng);
 
