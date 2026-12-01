@@ -1,3 +1,4 @@
+use super::error::Error;
 use super::problem::Problem;
 use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
@@ -38,29 +39,39 @@ pub struct Parallel<P> {
 }
 
 impl<P> Parallel<P> {
-    pub fn new(threads: usize) -> Self {
+    pub fn new(threads: usize) -> Result<Self, Error> {
+        if threads == 0 {
+            return Err(Error::InvalidConfig("threads must be > 0".into()));
+        }
+
+        let num_threads = threads.max(1).min(
+            std::thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1),
+        );
+
         let pool = ThreadPoolBuilder::new()
-            .num_threads(
-                threads.max(1).min(
-                    std::thread::available_parallelism()
-                        .map(|n| n.get())
-                        .unwrap_or(1),
-                ),
-            )
+            .num_threads(num_threads)
             .build()
-            .expect("failed to build rayon thread pool");
-        Self {
+            .map_err(|e| Error::ThreadPool(e.to_string()))?;
+        Ok(Self {
             pool,
             copies: OnceLock::new(),
-        }
+        })
     }
 
-    pub fn with_all_cores() -> Self {
+    pub fn with_all_cores() -> Result<Self, Error> {
         Self::new(std::thread::available_parallelism().map_or(1, |n| n.get()))
     }
 
     pub fn threads(&self) -> usize {
         self.pool.current_num_threads()
+    }
+
+    /// Drops the problem copies. The next `evaluate` call clones them again
+    /// from the problem it receives, and the pool can be reused.
+    pub fn reset(&mut self) {
+        self.copies.take();
     }
 }
 
@@ -81,7 +92,10 @@ where
             pop.par_iter()
                 .map(|g| {
                     let i = rayon::current_thread_index().expect("not in pool");
-                    copies[i].lock().unwrap().evaluate(g)
+                    // A panic in an earlier objective call poisons the lock;
+                    // recover the copy instead of panicking again.
+                    let mut copy = copies[i].lock().unwrap_or_else(|e| e.into_inner());
+                    copy.evaluate(g)
                 })
                 .collect()
         })

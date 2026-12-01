@@ -8,8 +8,8 @@ fn main() {
     println!("Hello, Sefar2!");
     //  pso_sphere_sequential_test1();
     //  pso_sphere_sequential_print_simple_test();
-    pso_sphere_sequential_print_every_test();
-    //  pso_sphere_parallel_test1();
+    // pso_sphere_sequential_print_every_test();
+    let _ = pso_sphere_parallel_test1();
     // pso_sphere_parallel_print_every();
 }
 
@@ -94,7 +94,7 @@ fn pso_sphere_sequential_print_every_test() {
 }
 
 #[allow(dead_code)]
-fn pso_sphere_parallel_test1() {
+fn pso_sphere_parallel_test1() -> Result<(), sefar2::prelude::Error> {
     eprintln!("--> Sphere - PSO - Parallel.");
 
     let config = PsoConfig {
@@ -106,7 +106,7 @@ fn pso_sphere_parallel_test1() {
 
     let mut problem = Sphere::new(5);
 
-    let mut algo = Pso::new(config.clone(), Parallel::new(2));
+    let mut algo = Pso::new(config.clone(), Parallel::new(2)?);
 
     if let Ok(output) = algo.optimize(&mut problem) {
         println!(
@@ -116,10 +116,11 @@ fn pso_sphere_parallel_test1() {
             algo.evaluator.threads()
         );
     };
+    Ok(())
 }
 
 #[allow(dead_code)]
-fn pso_sphere_parallel_print_every() {
+fn pso_sphere_parallel_print_every() -> Result<(), sefar2::prelude::Error> {
     eprintln!("--> Sphere - PSO - Parallel with print_every");
 
     let config = PsoConfig {
@@ -132,7 +133,7 @@ fn pso_sphere_parallel_print_every() {
 
     let mut problem = Sphere::new(5);
 
-    let mut algo = Pso::new(config.clone(), Parallel::new(2)).with_callback(print_every(10));
+    let mut algo = Pso::new(config.clone(), Parallel::new(2)?).with_callback(print_every(10));
 
     if let Ok(output) = algo.optimize(&mut problem) {
         println!(
@@ -143,6 +144,7 @@ fn pso_sphere_parallel_print_every() {
             algo.evaluator.threads()
         );
     };
+    Ok(())
 }
 
 ///

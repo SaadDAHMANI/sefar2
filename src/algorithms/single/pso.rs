@@ -305,3 +305,14 @@ impl Default for PsoConfig {
         }
     }
 }
+
+#[cfg(test)]
+mod pso_tests {
+    use super::*;
+
+    #[test]
+    fn pso_default_config_test() {
+        let cfg = PsoConfig::default();
+        assert_eq!(cfg.validate(), Ok(()));
+    }
+}

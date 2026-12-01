@@ -8,6 +8,8 @@ pub enum Error {
     InvalidProblem(String),
     /// The objective returned NaN (or another unusable value).
     NonFiniteFitness,
+    /// Thread pool error,
+    ThreadPool(String),
 }
 
 impl fmt::Display for Error {
@@ -16,6 +18,7 @@ impl fmt::Display for Error {
             Error::InvalidConfig(m) => write!(f, "invalid configuration: {m}"),
             Error::InvalidProblem(m) => write!(f, "invalid problem: {m}"),
             Error::NonFiniteFitness => write!(f, "objective function returned NaN"),
+            Error::ThreadPool(m) => write!(f, "thread pool error: {m}"),
         }
     }
 }
