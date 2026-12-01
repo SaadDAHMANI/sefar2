@@ -31,7 +31,7 @@ impl<'a, E> Pso<'a, E> {
 
     pub fn with_callback<F>(mut self, f: F) -> Self
     where
-        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + 'a,
+        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + std::marker::Send + 'a,
     {
         self.callback = Some(Box::new(f));
         self
@@ -173,7 +173,8 @@ where
         let result = SingleResult {
             best_genome: gbest_x,
             best_fitness: gbest_x_fit,
-            evaluations: iter_counter,
+            iterations: iter_counter,
+            evaluations: iter_counter * nop,
             history: cgcurve,
         };
 

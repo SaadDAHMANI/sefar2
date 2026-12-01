@@ -10,4 +10,4 @@ pub struct Progress<'a, G: ?Sized> {
     pub best_fitness: f64,
 }
 
-pub type Callback<'a> = Box<dyn FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + 'a>;
+pub type Callback<'a> = Box<dyn FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + Send + 'a>;

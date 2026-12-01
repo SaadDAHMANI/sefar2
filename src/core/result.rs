@@ -7,6 +7,7 @@ pub struct SingleResult<G> {
     pub best_genome: G,
     pub best_fitness: f64,
     pub evaluations: usize,
+    pub iterations: usize,
     pub history: Vec<f64>,
 }
 
