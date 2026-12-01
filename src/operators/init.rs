@@ -19,6 +19,15 @@ pub fn real_uniform(n: usize, bounds: &Bounds, rng: &mut impl Rng) -> Vec<Vec<f6
         .collect()
 }
 
+pub fn real_uniform_one(bounds: &Bounds, rng: &mut impl Rng) -> Vec<f64> {
+    bounds
+        .lower
+        .iter()
+        .zip(bounds.upper.iter())
+        .map(|(&a, &b)| rng.random_range(a..=b))
+        .collect()
+}
+
 pub fn binary_uniform(n: usize, length: usize, rng: &mut impl Rng) -> Vec<Vec<bool>> {
     (0..n)
         .map(|_| (0..length).map(|_| rng.random_bool(0.5)).collect())

@@ -12,7 +12,7 @@ use crate::core::{
 
 use std::ops::ControlFlow;
 
-use crate::operators::init::{fill_by_random_uniform, real_uniform};
+use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
 
 pub struct Pso<'a, E> {
     pub config: PsoConfig,
@@ -55,10 +55,7 @@ where
 
         let max_iter = self.config.max_iterations;
         let nop = self.config.swarm_size;
-        let mut gbest_x_fit: f64 = f64::MAX;
-        let mut gbest_x = vec![0.0; dim];
-
-        //--------------------------------------
+        // --------------------------------------
         // Define the PSO's paramters
         let c1: f64 = self.config.c1;
         let c2: f64 = self.config.c2;
@@ -86,14 +83,43 @@ where
         // Particles initialization
 
         let mut rng = rand::rng();
+        // init. a random best solution
+        let mut gbest_x = real_uniform_one(&bounds, &mut rng);
+        // evaluate the 1st best solution
+        let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
+
         let mut particles = real_uniform(nop, &bounds, &mut rng);
+
         //initialize pbest_x population with (fitness = f64::MAX)
         let mut pbest_x = real_uniform(nop, &bounds, &mut rng);
+
+        let mut iter_counter: usize = 0;
+
+        // Callback after init.
+
+        if let Some(cb) = self.callback.as_mut() {
+            let info = Progress {
+                iteration: 0,
+                evaluations: 1,
+                best_genome: gbest_x.as_slice(),
+                best_fitness: gbest_x_fit,
+            };
+            if cb(&info).is_break() {
+                return Ok(SingleResult {
+                    best_genome: gbest_x,
+                    best_fitness: gbest_x_fit,
+                    evaluations: 1,
+                    iterations: 0,
+                    history: vec![gbest_x_fit],
+                });
+            }
+        }
+        // ---------------------------
+        // 1st evaluation of candidate solutions
         let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
 
         // ------------------------------------
         // Main PSO loop
-        let mut iter_counter: usize = 0;
         for iter in 0..max_iter {
             //Objective function computation
             // Evaluate search agent using objective function
