@@ -12,4 +12,5 @@ pub mod prelude {
     pub use crate::core::optimizer::Optimizer;
     pub use crate::core::problem::{Bounds, Problem, SingleObjectiveBinary, SingleObjectiveReal};
     pub use crate::core::result::SingleResult;
+    pub use crate::core::stopping::{StopReason, Stopping};
 }

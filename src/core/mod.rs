@@ -5,4 +5,5 @@ pub mod evaluator;
 pub mod optimizer;
 pub mod problem;
 pub mod result;
+pub mod stopping;
 pub mod validate;
