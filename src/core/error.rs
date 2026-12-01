@@ -1,6 +1,10 @@
+use serde::Serialize;
 use std::fmt;
+use thiserror::Error;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Error)]
+#[serde(tag = "code", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Error {
     /// A configuration value is invalid (swarm_size = 0, c1 < 0, ...).
     InvalidConfig(String),
@@ -22,5 +26,3 @@ impl fmt::Display for Error {
         }
     }
 }
-
-impl std::error::Error for Error {}
