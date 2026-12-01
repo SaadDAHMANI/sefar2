@@ -22,7 +22,7 @@ impl Problem for Sphere {
     fn domain(&self) -> Bounds {
         Bounds::uniform(-10.0, 10.0, self.dim)
     }
-
+    
     fn evaluate(&mut self, x: &Vec<f64>) -> f64 {
         x.iter().map(|v| v * v).sum()
     }
