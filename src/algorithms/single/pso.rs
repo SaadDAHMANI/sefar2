@@ -8,7 +8,7 @@ use crate::core::{
     optimizer::Optimizer,
     problem::SingleObjectiveReal,
     result::SingleResult,
-    validate::{check_finite, check_finite_one, validate_bounds},
+    validate::{check_not_nan, check_not_nan_one, validate_bounds},
 };
 
 use std::ops::ControlFlow;
@@ -94,7 +94,7 @@ where
         let mut gbest_x = real_uniform_one(&bounds, &mut rng);
         // evaluate the 1st best solution
         let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
-        check_finite_one(gbest_x_fit)?;
+        check_not_nan_one(gbest_x_fit)?;
 
         let mut particles = real_uniform(nop, &bounds, &mut rng);
 
@@ -126,7 +126,7 @@ where
         // 1st evaluation of candidate solutions
         let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
         // check computed fitnesses
-        check_finite(&fitness_pbest_x)?;
+        check_not_nan(&fitness_pbest_x)?;
 
         // ------------------------------------
         // Main PSO loop
@@ -136,7 +136,7 @@ where
             let fitness_particles = self.evaluator.evaluate(problem, &particles);
 
             // check computed fitnesses
-            check_finite(&fitness_particles)?;
+            check_not_nan(&fitness_particles)?;
 
             //Update the pbest
             for k in 0..nop {

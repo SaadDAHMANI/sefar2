@@ -25,7 +25,7 @@ pub fn validate_bounds(bounds: &Bounds) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn check_finite(fitness: &[f64]) -> Result<(), Error> {
+pub fn check_not_nan(fitness: &[f64]) -> Result<(), Error> {
     if fitness.iter().any(|f| f.is_nan()) {
         Err(Error::NonFiniteFitness)
     } else {
@@ -33,7 +33,7 @@ pub fn check_finite(fitness: &[f64]) -> Result<(), Error> {
     }
 }
 
-pub fn check_finite_one(fitness: f64) -> Result<(), Error> {
+pub fn check_not_nan_one(fitness: f64) -> Result<(), Error> {
     if fitness.is_nan() {
         Err(Error::NonFiniteFitness)
     } else {
