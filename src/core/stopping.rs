@@ -10,7 +10,7 @@ pub enum StopReason {
 }
 
 /// Stopping criteria shared by all algorithms.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub struct Stopping {
     pub max_iterations: usize,
 
@@ -23,7 +23,7 @@ pub struct Stopping {
 impl Default for Stopping {
     fn default() -> Self {
         Self {
-            max_iterations: 200,
+            max_iterations: 10,
             max_evaluations: None,
             target: None,
         }
@@ -52,9 +52,10 @@ impl Stopping {
         if self.target.map_or(false, |t| best <= t) {
             return Some(StopReason::TargetReached);
         }
-        if iterations >= self.max_iterations {
+        if iterations > self.max_iterations {
             return Some(StopReason::MaxIterations);
         }
+
         if self
             .max_evaluations
             .map_or(false, |m| evaluations + next_batch > m)

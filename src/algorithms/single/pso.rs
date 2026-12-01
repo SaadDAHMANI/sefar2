@@ -1,6 +1,8 @@
-// use std::ops::Bound;
-
 // Real-coded PSO, single objective only
+
+use std::ops::ControlFlow;
+use std::time::Instant;
+
 use crate::core::{
     callback::{Callback, Progress},
     error::Error,
@@ -8,11 +10,9 @@ use crate::core::{
     optimizer::Optimizer,
     problem::SingleObjectiveReal,
     result::SingleResult,
+    stopping::{StopReason, Stopping},
     validate::{check_not_nan, check_not_nan_one, validate_bounds},
 };
-
-use std::ops::ControlFlow;
-
 use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
 
 pub struct Pso<'a, E> {
@@ -47,6 +47,7 @@ where
     type Output = SingleResult<Vec<f64>>;
 
     fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
+        let start = Instant::now();
         //----------------------------
         // check lower and upper bounds.
         validate_bounds(&problem.domain())?;
@@ -60,7 +61,7 @@ where
         let ub = &bounds.upper;
         let lb = &bounds.lower;
 
-        let max_iter = self.config.max_iterations;
+        let max_iter = self.config.stopping.max_iterations;
         let nop = self.config.swarm_size;
         // --------------------------------------
         // Define the PSO's paramters
@@ -78,7 +79,7 @@ where
             v_min.push(-1.0 * v_max[i]);
         }
 
-        let mut cgcurve = vec![0.0f64; max_iter];
+        let mut cgcurve = vec![0.0f64; max_iter + 1]; // store the 1st evaluation (before the main loop).
 
         // Velocities initialization
         let mut v = vec![vec![0.0f64; dim]; nop];
@@ -89,19 +90,20 @@ where
         // PSO algorithm
         // Particles initialization
 
+        let mut iter: usize = 0;
+
         let mut rng = rand::rng();
         // init. a random best solution
         let mut gbest_x = real_uniform_one(&bounds, &mut rng);
         // evaluate the 1st best solution
         let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
-        check_not_nan_one(gbest_x_fit)?;
+        check_not_nan_one(gbest_x_fit)?; // check of f_obj fn returned feasible fitness values.
+        cgcurve[0] = gbest_x_fit; // save the 1st evaluation.
 
         let mut particles = real_uniform(nop, &bounds, &mut rng);
 
         //initialize pbest_x population with (fitness = f64::MAX)
         let mut pbest_x = real_uniform(nop, &bounds, &mut rng);
-
-        let mut iter_counter: usize = 0;
 
         // Callback after init.
 
@@ -118,7 +120,9 @@ where
                     best_fitness: gbest_x_fit,
                     evaluations: 1,
                     iterations: 0,
+                    stop_reason: StopReason::Callback,
                     history: vec![gbest_x_fit],
+                    elapsed: start.elapsed(),
                 });
             }
         }
@@ -128,9 +132,27 @@ where
         // check computed fitnesses
         check_not_nan(&fitness_pbest_x)?;
 
+        let mut done_evaluations: usize;
         // ------------------------------------
         // Main PSO loop
-        for iter in 0..max_iter {
+        // for iter in 0..max_iter {
+
+        let stop_reason = loop {
+            iter += 1;
+
+            done_evaluations = (iter - 1) * nop;
+
+            let next_batch = (max_iter * nop) - done_evaluations;
+            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
+
+            if let Some(r) =
+                self.config
+                    .stopping
+                    .check(iter, done_evaluations, next_batch as usize, gbest_x_fit)
+            {
+                break r;
+            }
+
             //Objective function computation
             // Evaluate search agent using objective function
             let fitness_particles = self.evaluator.evaluate(problem, &particles);
@@ -192,39 +214,43 @@ where
                     }
                 }
             }
+
             cgcurve[iter] = gbest_x_fit;
-            iter_counter = iter + 1;
             //---------- Call the callback -----------------------------
             if let Some(cb) = self.callback.as_mut() {
                 let info = Progress {
-                    iteration: iter + 1,
-                    evaluations: iter_counter * nop,
+                    iteration: iter,
+                    evaluations: done_evaluations,
                     best_genome: gbest_x.as_slice(),
                     best_fitness: gbest_x_fit,
                 };
                 if cb(&info).is_break() {
-                    break;
+                    break StopReason::Callback;
                 }
-            }
-        }
+            };
+        };
 
         //--------------------------------------
         let result = SingleResult {
             best_genome: gbest_x,
             best_fitness: gbest_x_fit,
-            iterations: iter_counter,
-            evaluations: iter_counter * nop,
+            iterations: iter,
+            evaluations: done_evaluations,
             history: cgcurve,
+            stop_reason: stop_reason,
+            elapsed: start.elapsed(),
         };
 
         Ok(result)
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct PsoConfig {
     pub swarm_size: usize,
-    pub max_iterations: usize,
+    pub stopping: Stopping,
+    // pub inertia_start: f64,
+    // pub inertia_end: f64,
     pub c1: f64,
     pub c2: f64,
 }
@@ -242,11 +268,37 @@ impl PsoConfig {
             ));
         }
 
-        if self.max_iterations == 0 {
+        if self.stopping.max_iterations == 0 {
             return Err(Error::InvalidConfig(
                 "max_iterations = 0! no iteration will be run!".into(),
             ));
         }
+
+        self.stopping.validate()?;
+
+        if self
+            .stopping
+            .max_evaluations
+            .map_or(false, |m| m < self.swarm_size)
+        {
+            return Err(Error::InvalidConfig("max_evaluations < swarm_size".into()));
+        }
+
         return Ok(());
+    }
+}
+
+impl Default for PsoConfig {
+    fn default() -> Self {
+        Self {
+            swarm_size: 10,
+            stopping: Stopping {
+                max_iterations: 100,
+                max_evaluations: None,
+                target: None,
+            },
+            c1: 2.0,
+            c2: 2.0,
+        }
     }
 }

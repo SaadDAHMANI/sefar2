@@ -10,7 +10,7 @@ fn main() {
     //  pso_sphere_sequential_print_simple_test();
     pso_sphere_sequential_print_every_test();
     //  pso_sphere_parallel_test1();
-    pso_sphere_parallel_print_every();
+    // pso_sphere_parallel_print_every();
 }
 
 #[allow(dead_code)]
@@ -21,7 +21,7 @@ fn pso_sphere_sequential_test1() {
         c1: 1.0,
         c2: 2.0,
         swarm_size: 20,
-        max_iterations: 100,
+        stopping: Stopping::default(),
     };
 
     let mut problem = Sphere::new(5);
@@ -51,7 +51,7 @@ fn pso_sphere_sequential_print_simple_test() {
         c1: 2.0,
         c2: 2.0,
         swarm_size: 10,
-        max_iterations: 50,
+        stopping: Stopping::default(),
     };
 
     let mut problem = Sphere::new(4);
@@ -73,8 +73,9 @@ fn pso_sphere_sequential_print_every_test() {
     let config = PsoConfig {
         c1: 2.0,
         c2: 2.0,
-        swarm_size: 10,
-        max_iterations: 70,
+        swarm_size: 5,
+
+        stopping: Stopping::default(),
     };
 
     let mut problem = Sphere::new(4);
@@ -86,6 +87,9 @@ fn pso_sphere_sequential_print_every_test() {
             "Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
             output.best_fitness, output.best_genome, output.evaluations
         );
+        for (iter, fit) in output.history.iter().enumerate() {
+            eprintln!("History => iter : {}, fit: {}", iter, fit);
+        }
     }
 }
 
@@ -97,7 +101,7 @@ fn pso_sphere_parallel_test1() {
         c1: 2.0,
         c2: 2.0,
         swarm_size: 20,
-        max_iterations: 100,
+        stopping: Stopping::default(),
     };
 
     let mut problem = Sphere::new(5);
@@ -122,7 +126,8 @@ fn pso_sphere_parallel_print_every() {
         c1: 2.0,
         c2: 2.0,
         swarm_size: 20,
-        max_iterations: 100,
+
+        stopping: Stopping::default(),
     };
 
     let mut problem = Sphere::new(5);
@@ -158,7 +163,10 @@ fn print_simple() -> impl FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> {
 fn print_every(n: usize) -> impl FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> {
     move |p| {
         if n != 0 && p.iteration % n == 0 {
-            eprintln!("iter: {}; best-fit: {:.5}.", p.iteration, p.best_fitness);
+            eprintln!(
+                "From callback -> iter: {}; best-fit: {:.5}.",
+                p.iteration, p.best_fitness
+            );
         }
         ControlFlow::Continue(())
     }
