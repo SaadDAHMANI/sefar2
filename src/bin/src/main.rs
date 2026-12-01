@@ -10,6 +10,7 @@ fn main() {
     //  pso_sphere_sequential_print_simple_test();
     pso_sphere_sequential_print_every_test();
     //  pso_sphere_parallel_test1();
+    pso_sphere_parallel_print_every();
 }
 
 #[allow(dead_code)]
@@ -108,6 +109,32 @@ fn pso_sphere_parallel_test1() {
             "best.sol : {:?}, best-fit : {:?} || {:?} threads were used.",
             output.best_genome,
             output.best_fitness,
+            algo.evaluator.threads()
+        );
+    };
+}
+
+#[allow(dead_code)]
+fn pso_sphere_parallel_print_every() {
+    eprintln!("--> Sphere - PSO - Parallel with print_every");
+
+    let config = PsoConfig {
+        c1: 2.0,
+        c2: 2.0,
+        swarm_size: 20,
+        max_iterations: 100,
+    };
+
+    let mut problem = Sphere::new(5);
+
+    let mut algo = Pso::new(config.clone(), Parallel::new(2)).with_callback(print_every(10));
+
+    if let Ok(output) = algo.optimize(&mut problem) {
+        println!(
+            "Final best.sol : {:?}, Final best-fit : {:?}, ObjFn. evaluations: {}, || {:?} threads were used.",
+            output.best_genome,
+            output.best_fitness,
+            output.evaluations,
             algo.evaluator.threads()
         );
     };

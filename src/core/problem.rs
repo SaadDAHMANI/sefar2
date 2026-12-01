@@ -46,15 +46,19 @@ pub trait Problem {
     fn domain(&self) -> Self::Domain;
 }
 
-///
 /// Define the trait for Continuous Problems.
 ///
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a single-objective real problem",
+    note = "requires Genome = Vec<f64>, Fitness = f64, Domain = Bounds"
+)]
 pub trait SingleObjectiveReal: Problem<Genome = Vec<f64>, Fitness = f64, Domain = Bounds> {}
 
 impl<T> SingleObjectiveReal for T where T: Problem<Genome = Vec<f64>, Fitness = f64, Domain = Bounds>
 {}
 
-/// Define the trait for Binary Problems
+/// Define the trait for Binary Problems.
+///
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a single-objective binary problem",
     note = "requires Genome = Vec<bool>, Fitness = f64, Domain = usize"
@@ -68,8 +72,7 @@ impl<T> SingleObjectiveBinary for T where
 {
 }
 
-///
-///  Lower and Upper bound for real problems.
+/// Lower and Upper bound for real problems.
 ///
 pub struct Bounds {
     pub lower: Vec<f64>,
