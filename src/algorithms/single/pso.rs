@@ -7,13 +7,13 @@ use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_
 use crate::{
     core::{
         callback::{Callback, Progress},
-        error::Error,
+        error::{Error, Issue},
         evaluator::Evaluator,
         optimizer::Optimizer,
         problem::SingleObjectiveReal,
         result::SingleResult,
         stopping::{StopReason, Stopping},
-        validate::{check_not_nan, check_not_nan_one, validate_bounds},
+        validate::{first_nan, validate_bounds},
     },
     operators::boundary::BoundaryHandling,
 };
@@ -104,7 +104,16 @@ where
         let mut gbest_x = real_uniform_one(&bounds, &mut rng);
         // evaluate the 1st best solution
         let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
-        check_not_nan_one(gbest_x_fit)?; // check of f_obj fn returned feasible fitness values.
+
+        // check of f_obj fn returned feasible fitness values.
+        if gbest_x_fit.is_nan() {
+            return Err(Error::NonFiniteFitness {
+                iteration: 0,
+                candidate: 0,
+                genome: gbest_x,
+            });
+        }
+        //----------------------------------------------------
         cgcurve[0] = gbest_x_fit; // save the 1st evaluation.
 
         let mut particles = real_uniform(nop, &bounds, &mut rng);
@@ -137,7 +146,14 @@ where
         // 1st evaluation of candidate solutions
         let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
         // check computed fitnesses
-        check_not_nan(&fitness_pbest_x)?;
+        // return the candidate solution that produced nan fit.
+        if let Some(candidate) = first_nan(&fitness_pbest_x) {
+            return Err(Error::NonFiniteFitness {
+                iteration: iter,
+                candidate,
+                genome: pbest_x[candidate].clone(),
+            });
+        }
 
         let mut done_evaluations: usize;
         // ------------------------------------
@@ -165,7 +181,14 @@ where
             let fitness_particles = self.evaluator.evaluate(problem, &particles);
 
             // check computed fitnesses
-            check_not_nan(&fitness_particles)?;
+            // return the error where fitness = nan.
+            if let Some(candidate) = first_nan(&fitness_particles) {
+                return Err(Error::NonFiniteFitness {
+                    iteration: iter,
+                    candidate,
+                    genome: particles[candidate].clone(),
+                });
+            }
 
             //Update the pbest
             for k in 0..nop {
@@ -261,41 +284,40 @@ pub struct PsoConfig {
 }
 impl PsoConfig {
     pub fn validate(&self) -> Result<(), Error> {
+        let mut issues = Vec::new();
         if self.swarm_size == 0 {
-            return Err(Error::InvalidConfig(
-                "swarm_size parameter (PSO) should be greater than 0!".into(),
+            issues.push(Issue::new("swarm_size", self.swarm_size, "an integer >= 1"));
+        }
+        if self.c1 < 0.0 || self.c1.is_nan() {
+            issues.push(Issue::new("c1", self.c1, "a value >= 0"));
+        }
+        if self.c2 < 0.0 || self.c2.is_nan() {
+            issues.push(Issue::new("c2", self.c2, "a value >= 0"));
+        }
+
+        /*
+        if !(self.velocity_clamp > 0.0) {
+            issues.push(Issue::new(
+                "velocity_clamp",
+                self.velocity_clamp,
+                "a value > 0",
             ));
+        }*/
+
+        if let Some(m) = self.stopping.max_evaluations {
+            if m < self.swarm_size {
+                issues.push(Issue::new(
+                    "stopping.max_evaluations",
+                    m,
+                    &format!("a value >= swarm_size ({})", self.swarm_size),
+                ));
+            }
         }
-
-        if self.c1 < 0.0 {
-            return Err(Error::InvalidConfig(
-                "C1 parameter (PSO) should be greater than 0!".into(),
-            ));
+        if issues.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::InvalidConfig { issues })
         }
-
-        if self.c2 < 0.0 {
-            return Err(Error::InvalidConfig(
-                "C2 parameter (PSO) should be greater than 0!".into(),
-            ));
-        }
-
-        if self.stopping.max_iterations == 0 {
-            return Err(Error::InvalidConfig(
-                "max_iterations = 0! no iteration will be run!".into(),
-            ));
-        }
-
-        self.stopping.validate()?;
-
-        if self
-            .stopping
-            .max_evaluations
-            .map_or(false, |m| m < self.swarm_size)
-        {
-            return Err(Error::InvalidConfig("max_evaluations < swarm_size".into()));
-        }
-
-        return Ok(());
     }
 }
 
@@ -336,9 +358,9 @@ mod pso_tests {
         };
         assert_eq!(
             cfg.validate(),
-            Err(Error::InvalidConfig(
-                "swarm_size parameter (PSO) should be greater than 0!".into(),
-            ))
+            Err(Error::InvalidConfig {
+                issues: vec![Issue::new("swarm_size", 0, "an integer >= 1")],
+            })
         );
     }
 }

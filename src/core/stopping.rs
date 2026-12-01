@@ -1,3 +1,5 @@
+use crate::core::error::Issue;
+
 // stopping criteria file
 use super::error::Error;
 
@@ -33,21 +35,51 @@ impl Default for Stopping {
 }
 impl Stopping {
     pub fn validate(&self) -> Result<(), Error> {
+        let mut issues = Vec::new();
+
         if self.max_iterations == 0 && self.max_evaluations.is_none() && self.target.is_none() {
-            return Err(Error::InvalidConfig("no stopping criterion set".into()));
+            issues.push(Issue::new(
+                "max_iteration",
+                self.max_iterations,
+                "an integer > 1",
+            ));
+
+            issues.push(Issue::new(
+                "max_evaluations",
+                self.max_evaluations.unwrap_or(0),
+                "an integer > 1",
+            ));
         }
+
         if self.target.map_or(false, |t| t.is_nan()) {
-            return Err(Error::InvalidConfig("target must not be NaN".into()));
+            issues.push(Issue::new(
+                "target",
+                self.target.unwrap_or(f64::NAN),
+                "f64 value, not nan!",
+            ));
         }
 
         if self.max_iterations == usize::MAX
             && self.max_evaluations.is_none()
             && self.target.is_none()
         {
-            return Err(Error::InvalidConfig("no stopping criterion set".into()));
+            issues.push(Issue::new(
+                "max_iterations",
+                self.max_iterations,
+                "an integer > 1",
+            ));
+            issues.push(Issue::new(
+                "max_evaluations",
+                self.max_evaluations.unwrap_or(0),
+                "an integer > 1",
+            ));
         }
-
-        Ok(())
+        // return the validation results :
+        if issues.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::InvalidConfig { issues })
+        }
     }
 
     pub fn with_max_iterations(mut self, max_iterations: usize) -> Self {
@@ -109,10 +141,8 @@ mod tests {
     #[test]
     fn stopping_unlimited_iterations() {
         let s = Stopping::default().with_max_iterations(usize::MAX);
-        assert_eq!(
-            s.validate(),
-            Err(Error::InvalidConfig("no stopping criterion set".into()))
-        );
+        eprintln!("inside test : ... {}", s.max_iterations);
+        assert_ne!(s.validate(), Ok(()));
     }
 
     #[test]

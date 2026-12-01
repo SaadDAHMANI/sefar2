@@ -1,3 +1,5 @@
+use crate::core::error::Issue;
+
 use super::error::Error;
 use super::problem::Problem;
 use rayon::prelude::*;
@@ -41,7 +43,9 @@ pub struct Parallel<P> {
 impl<P> Parallel<P> {
     pub fn new(threads: usize) -> Result<Self, Error> {
         if threads == 0 {
-            return Err(Error::InvalidConfig("threads must be > 0".into()));
+            return Err(Error::InvalidConfig {
+                issues: vec![Issue::new("threads", threads, "an integer >= 1")],
+            });
         }
 
         let num_threads = threads.max(1).min(
@@ -53,7 +57,10 @@ impl<P> Parallel<P> {
         let pool = ThreadPoolBuilder::new()
             .num_threads(num_threads)
             .build()
-            .map_err(|e| Error::ThreadPool(e.to_string()))?;
+            .map_err(|e| Error::ThreadPool {
+                message: e.to_string(),
+            })?;
+
         Ok(Self {
             pool,
             copies: OnceLock::new(),
