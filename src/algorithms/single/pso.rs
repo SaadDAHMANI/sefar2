@@ -8,6 +8,7 @@ use crate::core::{
     optimizer::Optimizer,
     problem::SingleObjectiveReal,
     result::SingleResult,
+    validate::validate_bounds,
 };
 
 use std::ops::ControlFlow;
@@ -46,9 +47,15 @@ where
     type Output = SingleResult<Vec<f64>>;
 
     fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
-        //--------------------------------------
+        //----------------------------
+        // check lower and upper bounds.
+        validate_bounds(&problem.domain())?;
+
+        // check PSO parameters.
         self.config.validate()?;
+        //----------------------------
         let bounds = problem.domain();
+
         let dim = bounds.dimension();
         let ub = &bounds.upper;
         let lb = &bounds.lower;
