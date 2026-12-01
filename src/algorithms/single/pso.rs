@@ -8,7 +8,7 @@ use crate::core::{
     optimizer::Optimizer,
     problem::SingleObjectiveReal,
     result::SingleResult,
-    validate::validate_bounds,
+    validate::{check_finite, validate_bounds},
 };
 
 use std::ops::ControlFlow;
@@ -124,6 +124,8 @@ where
         // ---------------------------
         // 1st evaluation of candidate solutions
         let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
+        // check computed fitnesses
+        check_finite(&fitness_pbest_x)?;
 
         // ------------------------------------
         // Main PSO loop
@@ -131,6 +133,9 @@ where
             //Objective function computation
             // Evaluate search agent using objective function
             let fitness_particles = self.evaluator.evaluate(problem, &particles);
+
+            // check computed fitnesses
+            check_finite(&fitness_particles)?;
 
             //Update the pbest
             for k in 0..nop {

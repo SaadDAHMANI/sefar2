@@ -32,3 +32,11 @@ pub fn check_finite(fitness: &[f64]) -> Result<(), Error> {
         Ok(())
     }
 }
+
+pub fn check_finite_one(fitness: f64) -> Result<(), Error> {
+    if fitness.is_nan() {
+        Err(Error::NonFiniteFitness)
+    } else {
+        Ok(())
+    }
+}
