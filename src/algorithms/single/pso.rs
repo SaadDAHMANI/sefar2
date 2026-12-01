@@ -86,6 +86,10 @@ where
         let mut rand1 = vec![0.0f64; dim];
         let mut rand2 = vec![0.0f64; dim];
 
+        let max_iterf64 = match self.config.stopping.max_evaluations {
+            Some(m) if self.config.stopping.max_iterations == usize::MAX => m as f64,
+            _ => self.config.stopping.max_iterations as f64,
+        };
         //------------------------------------
         // PSO algorithm
         // Particles initialization
@@ -174,7 +178,6 @@ where
             }
             //Update the x and v
             let tf64 = iter as f64;
-            let max_iterf64 = max_iter as f64;
             let w = w_max - ((tf64 * (w_max - w_min)) / max_iterf64);
 
             for k in 0..nop {
