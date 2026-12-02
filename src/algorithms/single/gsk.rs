@@ -399,6 +399,9 @@ where
 
         // Initialize the main population:
         let mut pop = real_uniform(pop_size, &bounds, &mut rng);
+
+        // eprintln!("pop: {:?}", pop);
+        
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
         let mut fitness = self.evaluator.evaluate(problem, &pop);
@@ -438,7 +441,7 @@ where
         // ---------------------------------------
         run_funcvals[0] = bsf_fit_var; //save history of convergence.
  //--------------------------------------------------
-     let p: f64 = self.config.partition_size_p; // partion size
+     let p: f64 = self.config.validated_partition_size_p(); // partion size
      let kf = self.config.kf; //Knowledge Factor.
      let kr = self.config.kr; //Knowledge Ratio.
      let k = self.config.k; //Knowledge rate.
@@ -453,12 +456,9 @@ where
     let stop_reason = loop{
      g += 1;
      // ----------------------------------------------------------
-     
-    done_evaluations = (g - 1) * pop_size;
-
+         done_evaluations = (g - 1) * pop_size;
             let next_batch = (max_iter * pop_size) - done_evaluations;
             // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
-
             if let Some(r) =
                 self.config
                     .stopping
@@ -481,7 +481,7 @@ where
                             //Sorte and sorting indexes:
                             let mut ind_best: Vec<usize> = (0..fitness.len()).collect();
                             ind_best.sort_by(|&a, &b| fitness[a].total_cmp(&fitness[b]));
-                            //println!("fit : {:?} \n sort indexes are : {:?}", fitness, ind_best);
+                            eprintln!("fit : {:?} \n sort indexes are : {:?}", fitness, ind_best);
                             //------------------------------------------------------------
                             // PSEUDO-CODE FOR JUNIOR GAINING SHARING KNOWLEDGE PHASE:
                                 // Gained_Shared_Junior=zeros(pop_size, problem_size);
@@ -551,10 +551,11 @@ let d_gained_shared_junior_mask = self
                                 &d_gained_shared_senior_rand_mask,
                                 pop_size, problem_size
                             );
-
+ //ui=pop;
                              for i in 0..pop_size {
-                                 ui[i].copy_from_slice(pop[i].as_slice());
+                                  ui[i].copy_from_slice(pop[i].as_slice());
                                 // copy_solution(&pop[i], &mut ui[i], problem_size);
+                              
                             }
 
                              //ui(D_Gained_Shared_Junior_mask) = Gained_Shared_Junior(D_Gained_Shared_Junior_mask);
@@ -673,9 +674,24 @@ pub struct GskConfig {
     pub k: f64,
 }
 
+impl GskConfig{
+    
+    /// Check the partition size rate 'p'.v
+    pub fn validated_partition_size_p(&self) -> f64 {
+        let group1_size: f64 = (self.population_size as f64 * self.partition_size_p).round();
+        let group3_size: f64 = (self.population_size as f64 - 2.0 * group1_size).round();
+        //println!("group1 : {}, group3: {}", group1_size, group3_size);
+        if group1_size < 1.0 || group3_size < 1.0 {
+            0.1f64
+        } else {
+            self.partition_size_p
+        }
+    }
+}
+
 impl AlgorithmConfig for GskConfig {
     fn population_size(&self) -> usize {
-        self.population_size
+        self.population_size.max(12)
     }
 
     fn stopping(&self) -> &Stopping {
@@ -729,12 +745,12 @@ impl Default for GskConfig {
     ///  GskConfig {
     ///        population_size: 12,
     ///        stopping: Stopping {
-    ///            max_iterations: 5,
+    ///            max_iterations: 3,
     ///            max_evaluations: None,
     ///            target: None,
     ///        },
     ///         boundary: BoundaryHandling::Clamp,
-    ///        partition_size_p: 0.1,
+    ///        partition_size_p: 0.2,
     ///        kf: 0.5f64,
     ///        kr: 0.9f64,
     ///        k: 10.0f64,
@@ -743,15 +759,15 @@ impl Default for GskConfig {
     ///
     fn default() -> Self {
         GskConfig {
-            population_size: 12,
+            population_size: 20,
             stopping: Stopping {
-                max_iterations: 5,
+                max_iterations: 30,
                 max_evaluations: None,
                 target: None,
             },
 
             boundary: BoundaryHandling::Clamp,
-            partition_size_p: 0.1,
+            partition_size_p: 0.2,
             kf: 0.5f64,
             kr: 0.9f64,
             k: 10.0f64,

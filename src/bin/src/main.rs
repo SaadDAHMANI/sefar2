@@ -6,11 +6,42 @@ use sefar2::prelude::*;
 
 fn main() {
     println!("Hello, Sefar2!");
-    //  pso_sphere_sequential_test1();
-    //  pso_sphere_sequential_print_simple_test();
+    gsk_sphere_sequential_test1();
+    // pso_sphere_sequential_test1();
+    // pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
-    let _ = pso_sphere_parallel_test1();
+    // let _ = pso_sphere_parallel_test1();
     // pso_sphere_parallel_print_every();
+}
+
+#[allow(dead_code)]
+fn gsk_sphere_sequential_test1() {
+    eprintln!("--> Sphere - GSK - Sequential.");
+
+    let mut config = GskConfig::default();
+    // config.stopping = Stopping::default().with_max_iterations(100);
+    config.population_size = 5;
+
+    let mut problem = Sphere::new(5);
+
+    let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
+        if p.best_fitness > 1e-4 {
+            eprintln!(
+                "Gsk -- iter: {}; best-fit: {:.5}.",
+                p.iteration, p.best_fitness
+            );
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
+    });
+
+    if let Ok(output) = algox.optimize(&mut problem) {
+        println!(
+            "Gsk -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
+            output.best_fitness, output.best_genome, output.evaluations
+        );
+    }
 }
 
 #[allow(dead_code)]

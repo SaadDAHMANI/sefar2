@@ -11,8 +11,7 @@ use rand::{
 pub type AlgoRng = ChaCha8Rng;
 
 pub fn make_rng(seed: Option<u64>) -> (AlgoRng, u64) {
-    // let seed = seed.unwrap_or_else(|| rand::rngs::SysRng::trnext_u64());
-    let seed = seed.unwrap_or(19);
+    let seed = seed.unwrap_or_else(rand::random::<u64>);
     (AlgoRng::seed_from_u64(seed), seed)
 }
 
