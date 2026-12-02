@@ -20,8 +20,8 @@ use crate::{
 };
 
 pub struct Pso<'a, E> {
-    pub config: PsoConfig,
-    pub evaluator: E,
+    config: PsoConfig,
+    evaluator: E,
     callback: Option<Callback<'a>>,
 }
 
@@ -40,6 +40,19 @@ impl<'a, E> Pso<'a, E> {
     {
         self.callback = Some(Box::new(f));
         self
+    }
+
+    // Return a mut reference to config.
+    pub fn config_mut(&mut self) -> &mut PsoConfig {
+        &mut self.config
+    }
+
+    pub fn evaluator_mut(&mut self) -> &mut E {
+        &mut self.evaluator
+    }
+
+    pub fn evaluator(&self) -> &E {
+        &self.evaluator
     }
 }
 

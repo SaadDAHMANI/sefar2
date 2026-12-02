@@ -117,7 +117,7 @@ fn pso_sphere_parallel_test1() -> Result<(), sefar2::prelude::Error> {
             "best.sol : {:?}, best-fit : {:?} || {:?} threads were used.",
             output.best_genome,
             output.best_fitness,
-            algo.evaluator.threads()
+            algo.evaluator().threads()
         );
     };
     Ok(())
@@ -146,7 +146,7 @@ fn pso_sphere_parallel_print_every() -> Result<(), sefar2::prelude::Error> {
             output.best_genome,
             output.best_fitness,
             output.evaluations,
-            algo.evaluator.threads()
+            algo.evaluator().threads()
         );
     };
     Ok(())
