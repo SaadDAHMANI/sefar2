@@ -17,14 +17,14 @@ pub trait AlgorithmConfig: Clone {
         let mut issues = Vec::new();
         self.stopping().collect_issues(&mut issues);
 
-        if let Some(m) = self.stopping().max_evaluations {
-            if m < self.population_size() {
-                issues.push(Issue::new(
-                    "stopping.max_evaluations",
-                    m,
-                    &format!("a value >= population size ({})", self.population_size()),
-                ));
-            }
+        if let Some(m) = self.stopping().max_evaluations
+            && m < self.population_size()
+        {
+            issues.push(Issue::new(
+                "stopping.max_evaluations",
+                m,
+                &format!("a value >= population size ({})", self.population_size()),
+            ));
         }
 
         self.check(&mut issues);

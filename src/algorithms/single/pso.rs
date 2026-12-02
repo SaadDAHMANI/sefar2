@@ -7,6 +7,7 @@ use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_
 use crate::{
     core::{
         callback::{Callback, Progress},
+        config::AlgorithmConfig,
         error::{Error, Issue},
         evaluator::Evaluator,
         optimizer::Optimizer,
@@ -282,9 +283,18 @@ pub struct PsoConfig {
     /// Define how PSO update particle position if it is out of bounds.
     pub boundary: BoundaryHandling,
 }
-impl PsoConfig {
-    pub fn validate(&self) -> Result<(), Error> {
-        let mut issues = Vec::new();
+
+impl AlgorithmConfig for PsoConfig {
+    fn population_size(&self) -> usize {
+        self.swarm_size
+    }
+
+    fn stopping(&self) -> &Stopping {
+        &self.stopping
+    }
+
+    /// Report specific issues for PsoConfig.
+    fn check(&self, issues: &mut Vec<Issue>) {
         if self.swarm_size == 0 {
             issues.push(Issue::new("swarm_size", self.swarm_size, "an integer >= 1"));
         }
@@ -303,22 +313,6 @@ impl PsoConfig {
                 "a value > 0",
             ));
         }*/
-
-        if let Some(m) = self.stopping.max_evaluations
-            && m < self.swarm_size
-        {
-            issues.push(Issue::new(
-                "stopping.max_evaluations",
-                m,
-                &format!("a value >= swarm_size ({})", self.swarm_size),
-            ));
-        }
-
-        if issues.is_empty() {
-            Ok(())
-        } else {
-            Err(Error::InvalidConfig { issues })
-        }
     }
 }
 
