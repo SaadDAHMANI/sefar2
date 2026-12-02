@@ -12,9 +12,86 @@
 ///
  */
 
-use crate::core::{config::AlgorithmConfig, error::Issue, stopping::Stopping};
-use crate::operators::boundary::BoundaryHandling;
+use std::ops::ControlFlow;
+use std::time::Instant;
 
+use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
+use crate::{
+    core::{
+        callback::{Callback, Progress},
+        config::AlgorithmConfig,
+        error::{Error, Issue},
+        evaluator::Evaluator,
+        optimizer::Optimizer,
+        problem::SingleObjectiveReal,
+        result::SingleResult,
+        stopping::{StopReason, Stopping},
+        validate::{first_nan, validate_bounds},
+    },
+    operators::boundary::BoundaryHandling,
+};
+
+pub struct Gsk<'a, E> {
+    config: GskConfig,
+    evaluator: E,
+    callback: Option<Callback<'a>>,
+}
+
+impl<'a, E> Gsk<'a, E> {
+    pub fn new(config: GskConfig, evaluator: E) -> Self {
+        Self {
+            config,
+            evaluator,
+            callback: None,
+        }
+    }
+
+    pub fn with_callback<F>(mut self, f: F) -> Self
+    where
+        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + Send + 'a,
+    {
+        self.callback = Some(Box::new(f));
+        self
+    }
+
+    /// Return a mut reference to config.
+    /// The config will be checked every time before optimise().
+    pub fn config_mut(&mut self) -> &mut GskConfig {
+        &mut self.config
+    }
+
+    pub fn evaluator_mut(&mut self) -> &mut E {
+        &mut self.evaluator
+    }
+
+    pub fn evaluator(&self) -> &E {
+        &self.evaluator
+    }
+}
+
+impl<'a, P, E> Optimizer<P> for Gsk<'a, E>
+where
+    P: SingleObjectiveReal,
+    E: Evaluator<P>,
+{
+    type Output = SingleResult<Vec<f64>>;
+    type Config = GskConfig;
+
+    fn name(&self) -> &'static str {
+        "pso"
+    }
+
+    fn config(&self) -> &GskConfig {
+        &self.config
+    }
+
+    fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
+        let start = Instant::now();
+
+        Err(Error::problem("Not yet implemented", None))
+    }
+}
+// *********************************************************************
 #[derive(Clone, Copy, Debug)]
 pub struct GskConfig {
     /// Number of search agents.
