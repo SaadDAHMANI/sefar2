@@ -72,7 +72,7 @@ impl<T> SingleObjectiveBinary for T where
 {
 }
 
-/// Lower and Upper bound for real problems.
+/// Lower bound, Upper bound and Dimensions for real problems.
 ///
 pub struct Bounds {
     pub lower: Vec<f64>,

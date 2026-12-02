@@ -16,7 +16,7 @@ use std::ops::ControlFlow;
 use std::time::Instant;
 use rand::distr::{Distribution, Uniform};
 
-use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
+use crate::operators::init::real_uniform;
 use crate::{
     core::{
         callback::{Callback, Progress},
@@ -24,7 +24,7 @@ use crate::{
         error::{Error, Issue},
         evaluator::Evaluator,
         optimizer::Optimizer,
-        problem::SingleObjectiveReal,
+        problem::{SingleObjectiveReal, Bounds},
         result::SingleResult,
         stopping::{StopReason, Stopping},
         validate::{first_nan, validate_bounds},
@@ -148,16 +148,16 @@ impl<'a, E> Gsk<'a, E> {
     }
 
 
-    fn update_gained_shared_junior(
+    fn update_gained_shared_junior (
         &self,
-        gained_shared_junior: &mut Vec<Vec<f64>>,
-        pop: &Vec<Vec<f64>>,
+        gained_shared_junior: &mut [Vec<f64>],
+        pop: &[Vec<f64>],
         fitness: &[f64],
         ind_best: &[usize],
         kf: f64,
         pop_size: usize,
         rng: &mut AlgoRng,
-        problem_size : usize,
+        problem_size : usize
     ) {
         let (rg1, rg2, rg3) = self.gained_shared_junior_r1r2r3(ind_best, pop_size, rng);
         
@@ -186,10 +186,10 @@ impl<'a, E> Gsk<'a, E> {
 
      fn update_gained_shared_senior(
         &self,
-        gained_shared_senior: &mut Vec<Vec<f64>>,
-        pop: &Vec<Vec<f64>>,
-        fitness: &Vec<f64>,
-        ind_best: &Vec<usize>,
+        gained_shared_senior: &mut [Vec<f64>],
+        pop: &[Vec<f64>],
+        fitness: &[f64],
+        ind_best: &[usize],
         p: f64,
         kf: f64,
         pop_size: usize,
@@ -226,7 +226,7 @@ problem_size : usize,
     
     fn gained_shared_senior_r1r2r3(
         &self,
-        ind_best: &Vec<usize>,
+        ind_best: &[usize],
         p_ratio: f64,
         rng: &mut AlgoRng, 
     ) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
@@ -267,6 +267,89 @@ problem_size : usize,
         (r1, r2, r3)
     }
 
+
+    fn generate_d_gained_shared_junior_mask(
+        &self,
+        d_gained_shared_junior: &[f64],
+        pop_size: usize, problem_size : usize, rng: &mut AlgoRng
+    ) -> Vec<Vec<bool>> {
+        // let pop_size: usize = self.params.population_size;
+        // let problem_size: usize = self.params.problem_dimension;
+
+        // Initialize the mask matrix
+        let mut mask = vec![vec![false; problem_size]; pop_size];
+        let interval01 = Uniform::try_from(0.0f64..1.0f64).expect("Gsk : cannot generate uniform random numbers in [0, 1]");
+        // let mut rng = rand::thread_rng();
+
+        for i in 0..pop_size {
+            for j in 0..problem_size {
+                let random_value: f64 = interval01.sample(rng);
+                // Compare random value to (D_Gained_Shared_Junior[i] / problem_size)
+                mask[i][j] = random_value <= (d_gained_shared_junior[i] / problem_size as f64);
+            }
+        }
+        mask
+    }
+
+    fn generate_d_gained_shared_rand_mask(&self, kr: f64, pop_size: usize, problem_size : usize, rng: &mut AlgoRng) -> Vec<Vec<bool>> {
+        //let pop_size: usize = self.params.get_population_size;
+        // let problem_size: usize = self.params.problem_dimension;
+        let interval01 = Uniform::try_from(0.0f64..1.0f64).expect("Gsk : cannot generate uniform random value in [0, 1]!");
+
+        let mut mask = vec![vec![false; problem_size]; pop_size];
+
+        for i in 0..pop_size {
+            for j in 0..problem_size {
+                let random_value: f64 = interval01.sample(rng);
+                mask[i][j] = random_value <= kr;
+            }
+        }
+        mask
+    }
+    
+  fn bound_constraint(&self, vi: &mut [Vec<f64>], pop: &[Vec<f64>], np: usize, bounds :&Bounds) {
+
+        //let np = self.params.get_population_size(); // Population size
+        let d = bounds.dimension();
+        let lb = &bounds.lower;
+        let ub = &bounds.upper;
+
+        // Check the lower bound
+        for i in 0..np {
+            for j in 0..d {
+                if vi[i][j] < lb[j] {
+                    vi[i][j] = (pop[i][j] + lb[j]) / 2.0;
+                }
+            }
+        }
+        // Check the upper bound
+        for i in 0..np {
+            for j in 0..d {
+                if vi[i][j] > ub[j] {
+                    vi[i][j] = (pop[i][j] + ub[j]) / 2.0;
+                }
+            }
+        }
+    }
+
+    fn and_masks(
+        &self,
+        mask1: &[Vec<bool>],
+        mask2: &[Vec<bool>],
+        pop_size: usize, problem_size : usize
+    ) -> Vec<Vec<bool>> {
+        //let pop_size: usize = self.params.get_population_size;
+        // let problem_size: usize = self.params.problem_dimension;
+
+        let mut result_mask = vec![vec![false; problem_size]; pop_size];
+
+        for i in 0..pop_size {
+            for j in 0..problem_size {
+                result_mask[i][j] = mask1[i][j] && mask2[i][j];
+            }
+        }
+        result_mask
+    }
 }
 
 impl<'a, P, E> Optimizer<P> for Gsk<'a, E>
@@ -301,7 +384,7 @@ where
         let problem_size: usize = bounds.dimension();
         // --------------
 
-        let mut children_fitness: Vec<f64> = vec![0.0f64; pop_size];
+        // let mut children_fitness: Vec<f64> = vec![0.0f64; pop_size];
         let mut run_funcvals: Vec<f64> = vec![0.0f64; max_iter + 1];
         // ------------------------------------------------------------
 
@@ -318,7 +401,7 @@ where
         let mut pop = real_uniform(pop_size, &bounds, &mut rng);
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
-        let fitness = self.evaluator.evaluate(problem, &pop);
+        let mut fitness = self.evaluator.evaluate(problem, &pop);
 
         // check if f_obj returned feasible fitness values
         if let Some(candidate) = first_nan(&fitness) {
@@ -334,8 +417,8 @@ where
 
         // Save the best fitness value for convergence trend:
 
-        let bsf_solution = pop[bs_indx].clone(); // the best solution
-        let bsf_fit_var = bsfit; // the best fitness value.
+        let mut bsf_solution = pop[bs_indx].clone(); // the best solution
+        let mut  bsf_fit_var = bsfit; // the best fitness value.
 
         // Callback after init.
         if let Some(cb) = self.callback.as_mut() {
@@ -364,10 +447,10 @@ where
     let mut d_gained_shared_senior = vec![0.0f64; pop_size];
     let problem_size_f64: f64 = problem_size as f64;
 
-        let mut done_evaluations: usize;
+    let mut done_evaluations: usize;
  
       //THE MAIN LOOP
-let stop_reason = loop{
+    let stop_reason = loop{
      g += 1;
      // ----------------------------------------------------------
      
@@ -424,15 +507,144 @@ let stop_reason = loop{
                                 );
 
                                 // check the lower and the upper bound.
-                               //  self.bound_constraint(&mut gained_shared_junior, &pop, pop_size);
-                               //  self.bound_constraint(&mut gained_shared_senior, &pop, pop_size);
-// ------------------------------------------------------------------
+                                 self.bound_constraint(&mut gained_shared_junior, &pop, pop_size,&bounds);
+                                 self.bound_constraint(&mut gained_shared_senior, &pop, pop_size, &bounds);                             
+// --------------------------------------------------------------
+let d_gained_shared_junior_mask = self
+                                .generate_d_gained_shared_junior_mask(
+                                    &d_gained_shared_junior,
+                                    pop_size, problem_size,  &mut rng
+                                );
 
-                         break StopReason::MaxIterations;  
+                            //D_Gained_Shared_Senior_mask=~D_Gained_Shared_Junior_mask;
+                            let mut d_gained_shared_senior_mask: Vec<Vec<bool>> =
+                                vec![vec![false; problem_size]; pop_size];
+                            for i in 0..pop_size {
+                                for j in 0..problem_size {
+                                    d_gained_shared_senior_mask[i][j] =
+                                        !d_gained_shared_junior_mask[i][j];
+                                }
+                            }
+
+                             /*println!(
+                                "d_gained_shared_senior_mask = {:?}",
+                                d_gained_shared_senior_mask
+                            );*/
+
+                            let d_gained_shared_junior_rand_mask =
+                                self.generate_d_gained_shared_rand_mask(kr, pop_size, problem_size, &mut rng);
+                            /* println!(
+                                "d_gained_shared_junior_rand_mask : {:?}",
+                                d_gained_shared_junior_rand_mask
+                            ); */
+ let d_gained_shared_junior_mask = self.and_masks(
+                                &d_gained_shared_junior_mask,
+                                &d_gained_shared_junior_rand_mask,
+                                pop_size, problem_size
+                            );
+                            let d_gained_shared_senior_rand_mask =
+                                self.generate_d_gained_shared_rand_mask(kr, pop_size, problem_size, &mut rng);
+
+                            // D_Gained_Shared_Senior_mask=and(D_Gained_Shared_Senior_mask,D_Gained_Shared_Senior_rand_mask);
+                            let d_gained_shared_senior_mask = self.and_masks(
+                                &d_gained_shared_senior_mask,
+                                &d_gained_shared_senior_rand_mask,
+                                pop_size, problem_size
+                            );
+
+                             for i in 0..pop_size {
+                                 ui[i].copy_from_slice(pop[i].as_slice());
+                                // copy_solution(&pop[i], &mut ui[i], problem_size);
+                            }
+
+                             //ui(D_Gained_Shared_Junior_mask) = Gained_Shared_Junior(D_Gained_Shared_Junior_mask);
+
+                            for i in 0..pop_size {
+                                for j in 0..problem_size {
+                                    if d_gained_shared_junior_mask[i][j] {
+                                        ui[i][j] = gained_shared_junior[i][j];
+                                    }
+                                }
+                            }
+
+                             //ui(D_Gained_Shared_Senior_mask) = Gained_Shared_Senior(D_Gained_Shared_Senior_mask);
+                            for i in 0..pop_size {
+                                for j in 0..problem_size {
+                                    if d_gained_shared_senior_mask[i][j] {
+                                        ui[i][j] = gained_shared_senior[i][j];
+                                    }
+                                }
+                            }
+                            
+                             // Objective function evaluation for childrens
+                           //  self.evaluate_solutions(&mut ui, &mut children_fitness);
+                           let children_fitness = self.evaluator.evaluate(problem, &ui);
+                           // check fitness
+                           if let Some(candidate) = first_nan(&children_fitness){
+                              return  Err(Error::NonFiniteFitness { iteration: g, candidate, genome: ui[candidate].clone()});
+                           };
+
+                            // SAVE THE BEST SOLUTION:
+                            // if children_fitness(i) < bsf_fit_var
+                            //    bsf_fit_var = children_fitness(i);
+                            //    bsf_solution = ui(i, :);
+                            // end
+                            for i in 0..pop_size {
+                                if children_fitness[i] < bsf_fit_var {
+                                    bsf_fit_var = children_fitness[i];
+                                    // copy_solution(&ui[i], &mut bsf_solution, problem_size);
+                                    bsf_solution.copy_from_slice(ui[i].as_slice());
+                                }
+                            }
+                            /* println!(
+                                "iter : {} -- best_fit : {} -- best_sol:{:?}",
+                                g, bsf_fit_var, bsf_solution
+                            );*/
+
+                              // UPDATE THE SEARCH POPULATION:
+                            for i in 0..pop_size {
+                                if children_fitness[i] < fitness[i] {
+                                    //  popold[i] = ui[i].clone();
+                                    // copy_solution(&ui[i], &mut popold[i], problem_size);
+
+                                    // COPY BETTER SOULTIONS TO THE SEARCH POPULATION:
+                                    // copy_solution(&ui[i], &mut pop[i], problem_size);
+
+                                    pop[i].copy_from_slice(ui[i].as_slice());
+                                    
+                                    // COPY THE FITNESS OF THE BETTER SOLUTION TOO:
+                                    fitness[i] = children_fitness[i];
+                                }
+   
+                }
+                               // SAVE THE BEST- FITNESS (convergence trend):
+                      run_funcvals[g] = bsf_fit_var;                                      
+ //---------- Call the callback -----------------------------
+            if let Some(cb) = self.callback.as_mut() {
+                let info = Progress {
+                    iteration: g,
+                    evaluations: done_evaluations,
+                    best_genome: bsf_solution.as_slice(),
+                    best_fitness: bsf_fit_var,
+                };
+                if cb(&info).is_break() {
+                    break StopReason::Callback;
+                }
+            };                       
 };
 
-        //
-        Err(Error::problem("Not yet implemented", None))
+        //--------------------------------------
+        let result = SingleResult {
+            best_genome: bsf_solution,
+            best_fitness: bsf_fit_var,
+            iterations: g,
+            evaluations: done_evaluations,
+            history: run_funcvals,
+            stop_reason,
+            elapsed: start.elapsed(),
+        };
+
+        Ok(result)
     }
 }
 // *********************************************************************
