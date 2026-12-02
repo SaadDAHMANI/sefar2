@@ -36,13 +36,14 @@ impl<'a, E> Pso<'a, E> {
 
     pub fn with_callback<F>(mut self, f: F) -> Self
     where
-        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + std::marker::Send + 'a,
+        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + Send + 'a,
     {
         self.callback = Some(Box::new(f));
         self
     }
 
-    // Return a mut reference to config.
+    /// Return a mut reference to config.
+    /// The config will be checked every time before optimise().
     pub fn config_mut(&mut self) -> &mut PsoConfig {
         &mut self.config
     }
