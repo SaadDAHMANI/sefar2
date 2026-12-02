@@ -52,7 +52,7 @@ where
     type Config = PsoConfig;
 
     fn name(&self) -> &'static str {
-        "PSO"
+        "pso"
     }
 
     fn config(&self) -> &PsoConfig {
