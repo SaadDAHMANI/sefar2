@@ -50,6 +50,10 @@ where
 {
     type Output = SingleResult<Vec<f64>>;
 
+    fn name(&self) -> &'static str {
+        "PSO"
+    }
+
     fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
         let start = Instant::now();
         //----------------------------
