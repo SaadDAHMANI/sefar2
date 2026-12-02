@@ -6,7 +6,9 @@ use rand::{
     distr::{Distribution, Uniform},
 };
 
-pub fn real_uniform(n: usize, bounds: &Bounds, rng: &mut impl Rng) -> Vec<Vec<f64>> {
+// pub fn real_uniform(n: usize, bounds: &Bounds, rng: &mut impl Rng) -> Vec<Vec<f64>> {
+
+pub fn real_uniform<R: Rng + ?Sized>(n: usize, bounds: &Bounds, rng: &mut R) -> Vec<Vec<f64>> {
     (0..n)
         .map(|_| {
             bounds

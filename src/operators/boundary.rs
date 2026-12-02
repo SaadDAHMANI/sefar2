@@ -9,7 +9,7 @@ pub enum BoundaryHandling {
 
 impl BoundaryHandling {
     /// Returns true if `x` was outside [lo, hi] and has been repaired.
-    pub fn apply(&self, x: &mut f64, lo: f64, hi: f64, rng: &mut impl Rng) -> bool {
+    pub fn apply<R: Rng + ?Sized>(&self, x: &mut f64, lo: f64, hi: f64, rng: &mut R) -> bool {
         if *x >= lo && *x <= hi {
             return false;
         }

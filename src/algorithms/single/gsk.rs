@@ -29,6 +29,7 @@ use crate::{
         validate::{first_nan, validate_bounds},
     },
     operators::boundary::BoundaryHandling,
+    utils::{AlgoRng, make_rng},
 };
 
 pub struct Gsk<'a, E> {
@@ -87,7 +88,39 @@ where
 
     fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
         let start = Instant::now();
+        //----------------------------
+        // check lower and upper bounds.
+        validate_bounds(&problem.domain())?;
 
+        // check PSO parameters.
+        self.config.validate()?;
+        //----------------------------
+
+        let pop_size: usize = self.config.population_size;
+        let max_iter: usize = self.config.stopping.max_iterations;
+        let bounds = problem.domain();
+        let problem_size: usize = bounds.dimension();
+        // --------------
+        let mut bsf_fit_var: f64 = f64::MAX; // the best fitness value.
+        let mut bsf_solution: Vec<f64> = vec![0.0; problem_size]; // the best solution
+
+        let mut fitness: Vec<f64> = vec![0.0f64; pop_size];
+        let mut children_fitness: Vec<f64> = vec![0.0f64; pop_size];
+        let mut run_funcvals: Vec<f64> = vec![0.0f64; max_iter + 1];
+        // ------------------------------------------------------------
+
+        let mut gained_shared_junior = vec![vec![0.0f64; problem_size]; pop_size];
+        let mut gained_shared_senior = vec![vec![0.0f64; problem_size]; pop_size];
+        //------------------------------------------------------------------------
+        let g_max_f64: f64 = max_iter as f64;
+        // init random generator:
+        let (mut rng, _seed) = make_rng(None);
+        // intialize the old population
+        let mut ui = real_uniform(pop_size, &bounds, &mut rng);
+
+        // Initialize the main population:
+
+        //
         Err(Error::problem("Not yet implemented", None))
     }
 }

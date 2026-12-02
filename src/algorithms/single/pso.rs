@@ -42,8 +42,7 @@ impl<'a, E> Pso<'a, E> {
         self
     }
 
-    /// Return a mut reference to config.
-    /// The config will be checked every time before optimise().
+    // Return a mut reference to config.
     pub fn config_mut(&mut self) -> &mut PsoConfig {
         &mut self.config
     }
