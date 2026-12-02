@@ -7,6 +7,7 @@ pub mod utils;
 pub mod prelude {
     pub use crate::algorithms::pso::{Pso, PsoConfig};
     pub use crate::core::callback::{Callback, Progress};
+    pub use crate::core::config::AlgorithmConfig;
     pub use crate::core::error::{Error, Issue};
     pub use crate::core::evaluator::{Evaluator, Parallel, Sequential};
     pub use crate::core::optimizer::Optimizer;

@@ -1,7 +1,6 @@
 use crate::core::error::Issue;
 
 // stopping criteria file
-use super::error::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StopReason {
@@ -34,9 +33,7 @@ impl Default for Stopping {
     }
 }
 impl Stopping {
-    pub fn validate(&self) -> Result<(), Error> {
-        let mut issues = Vec::new();
-
+    pub fn collect_issues(&self, issues: &mut Vec<Issue>) {
         if self.max_iterations == 0 && self.max_evaluations.is_none() && self.target.is_none() {
             issues.push(Issue::new(
                 "max_iteration",
@@ -73,12 +70,6 @@ impl Stopping {
                 self.max_evaluations.unwrap_or(0),
                 "an integer > 1",
             ));
-        }
-        // return the validation results :
-        if issues.is_empty() {
-            Ok(())
-        } else {
-            Err(Error::InvalidConfig { issues })
         }
     }
 
@@ -142,7 +133,10 @@ mod tests {
     fn stopping_unlimited_iterations() {
         let s = Stopping::default().with_max_iterations(usize::MAX);
         eprintln!("inside test : ... {}", s.max_iterations);
-        assert_ne!(s.validate(), Ok(()));
+        let mut issues: Vec<Issue> = Vec::new();
+
+        s.collect_issues(&mut issues);
+        assert_ne!(issues.len(), 1);
     }
 
     #[test]
