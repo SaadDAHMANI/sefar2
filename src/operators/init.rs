@@ -7,14 +7,12 @@ use rand::{
 };
 
 // pub fn real_uniform(n: usize, bounds: &Bounds, rng: &mut impl Rng) -> Vec<Vec<f64>> {
-
-pub fn real_uniform<R: Rng + ?Sized>(n: usize, bounds: &Bounds, rng: &mut R) -> Vec<Vec<f64>> {
+pub fn real_uniform<R: Rng + ?Sized>(n: usize, b: &Bounds, rng: &mut R) -> Vec<Vec<f64>> {
     (0..n)
         .map(|_| {
-            bounds
-                .lower
+            b.lower
                 .iter()
-                .zip(&bounds.upper)
+                .zip(&b.upper)
                 .map(|(&l, &u)| rng.random_range(l..=u))
                 .collect()
         })
@@ -25,7 +23,7 @@ pub fn real_uniform_one(bounds: &Bounds, rng: &mut impl Rng) -> Vec<f64> {
     bounds
         .lower
         .iter()
-        .zip(bounds.upper.iter())
+        .zip(&bounds.upper)
         .map(|(&a, &b)| rng.random_range(a..=b))
         .collect()
 }

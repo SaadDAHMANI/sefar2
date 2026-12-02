@@ -14,6 +14,7 @@
 
 use std::ops::ControlFlow;
 use std::time::Instant;
+use rand::distr::{Distribution, Uniform};
 
 use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
 use crate::{
@@ -29,7 +30,7 @@ use crate::{
         validate::{first_nan, validate_bounds},
     },
     operators::boundary::BoundaryHandling,
-    utils::{AlgoRng, make_rng},
+    utils::{AlgoRng, make_rng, min_with_index},
 };
 
 pub struct Gsk<'a, E> {
@@ -68,6 +69,204 @@ impl<'a, E> Gsk<'a, E> {
     pub fn evaluator(&self) -> &E {
         &self.evaluator
     }
+    fn find_indices(&self, x: &[usize], target: usize) -> usize {
+        let y: Vec<usize> = x
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &value)| if value == target { Some(index) } else { None })
+            .collect();
+
+        match y.first() {
+            Some(index) => *index,
+            None => 0usize,
+        }
+    }
+
+    fn gained_shared_junior_r1r2r3(
+        &self,
+        ind_best: &[usize],
+        pop_size: usize,
+        rng: &mut AlgoRng
+    ) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
+        //let pop_size = self.params.population_size;
+        // let mut rng = rand::thread_rng();
+
+        // Initialize R1, R2, R3
+        let mut r1: Vec<usize> = vec![0; pop_size];
+        let mut r2: Vec<usize> = vec![0; pop_size];
+        
+        let interval3 = Uniform::try_from(0..pop_size).unwrap(); // Uniform::from(0..pop_size);
+
+        let mut r3: Vec<usize> = (0..pop_size).map(|_| interval3.sample(rng)).collect();
+
+        // R0: Vector from 0 to pop_size-1
+        let r0: Vec<usize> = (0..pop_size).collect();
+
+        // Fill R1 and R2 according to the position of each element in `ind_best`
+        for i in 0..pop_size {
+            let ind = self.find_indices(&ind_best, i);
+            if ind == 0 {
+                // Best
+                r1[i] = ind_best[1];
+                r2[i] = ind_best[2];
+            } else if ind == pop_size - 1 {
+                // Worst
+                r1[i] = ind_best[pop_size - 3];
+                r2[i] = ind_best[pop_size - 2];
+            } else {
+                // Middle
+                r1[i] = ind_best[ind - 1];
+                r2[i] = ind_best[ind + 1];
+            }
+
+            //println!("i= {}; ind= {}; R1[i]= {}; R2[i]= {}", i, ind, r1[i], r2[i]);
+        }
+
+        //println!("R1 : {:?} \n R2 : {:?}", r1, r2);
+
+        // Generate R3 such that it does not overlap with R1, R2, or R0
+        let mut iterations = 0;
+        loop {
+            let mut conflicts = false;
+
+            for i in 0..pop_size {
+                if r3[i] == r1[i] || r3[i] == r2[i] || r3[i] == r0[i] {
+                    r3[i] = interval3.sample(rng); //rng.gen_range(1..=pop_size);
+                    conflicts = true;
+                }
+            }
+
+            if !conflicts || iterations > 1000 {
+                break;
+            }
+            iterations += 1;
+        }
+
+        //println!("R1: {:?}, \n R2: {:?}, \n R3: {:?}", r1, r2, r3);
+
+        (r1, r2, r3)
+    }
+
+
+    fn update_gained_shared_junior(
+        &self,
+        gained_shared_junior: &mut Vec<Vec<f64>>,
+        pop: &Vec<Vec<f64>>,
+        fitness: &[f64],
+        ind_best: &[usize],
+        kf: f64,
+        pop_size: usize,
+        rng: &mut AlgoRng,
+        problem_size : usize,
+    ) {
+        let (rg1, rg2, rg3) = self.gained_shared_junior_r1r2r3(ind_best, pop_size, rng);
+        
+        for i in 0..pop_size {
+            if fitness[i] > fitness[rg3[i]] {
+                for j in 0..problem_size {
+                    //Gained_Shared_Junior (ind1,:)= pop(ind1,:) +
+                    // KF*ones(sum(ind1), problem_size) .* (pop(Rg1(ind1),:) - pop(Rg2(ind1),:)+
+                    // pop(Rg3(ind1), :)-pop(ind1,:)) ;
+                    gained_shared_junior[i][j] = pop[i][j]
+                        + kf * ((pop[rg1[i]][j] - pop[rg2[i]][j])
+                            + (pop[rg3[i]][j] - pop[i][j]));
+                }
+            } else {
+                for j in 0..problem_size {
+                    // Gained_Shared_Junior(ind1,:) = pop(ind1,:) +
+                    // KF*ones(sum(ind1), problem_size) .* (pop(Rg1(ind1),:)
+                    // - pop(Rg2(ind1),:)+pop(ind1,:)-pop(Rg3(ind1), :)) ;
+                    gained_shared_junior[i][j] = pop[i][j]
+                        + kf * ((pop[rg1[i]][j] - pop[rg2[i]][j])
+                            + (pop[i][j] - pop[rg3[i]][j]));
+                }
+            }
+        }
+    }
+
+     fn update_gained_shared_senior(
+        &self,
+        gained_shared_senior: &mut Vec<Vec<f64>>,
+        pop: &Vec<Vec<f64>>,
+        fitness: &Vec<f64>,
+        ind_best: &Vec<usize>,
+        p: f64,
+        kf: f64,
+        pop_size: usize,
+        rng: &mut AlgoRng,
+        
+problem_size : usize,
+   ) {
+        let (r1, r2, r3) = self.gained_shared_senior_r1r2r3(&ind_best, p, rng);
+        //let pop_size = self.params.population_size;
+        // let problem_size = self.params.problem_dimension;
+
+        for i in 0..pop_size {
+            if fitness[i] > fitness[r2[i]] {
+                for j in 0..problem_size {
+                    // Gained_Shared_Senior(ind,:) = pop(ind,:) +
+                    // KF*ones(sum(ind), problem_size) .* (pop(R1(ind),:) - pop(ind,:) +
+                    // pop(R2(ind),:) - pop(R3(ind), :)) ;
+                    gained_shared_senior[i][j] = pop[i][j]
+                        + kf * ((pop[r1[i]][j] - pop[i][j])
+                            + (pop[r2[i]][j] - pop[r3[i]][j]));
+                }
+            } else {
+                for j in 0..problem_size {
+                    // Gained_Shared_Senior(ind,:) = pop(ind,:) +
+                    // KF*ones(sum(ind), problem_size) .* (pop(R1(ind),:) - pop(R2(ind),:) +
+                    // pop(ind,:) - pop(R3(ind), :)) ;
+                    gained_shared_senior[i][j] = pop[i][j]
+                        + kf * ((pop[r1[i]][j] - pop[r2[i]][j])
+                            + (pop[i][j] - pop[r3[i]][j]));
+                }
+            }
+        }
+    }
+    
+    fn gained_shared_senior_r1r2r3(
+        &self,
+        ind_best: &Vec<usize>,
+        p_ratio: f64,
+        rng: &mut AlgoRng, 
+    ) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
+        let pop_size = ind_best.len();
+        //let p_ratio = self.params.get_partition_size_p();
+        // Calculate the ranges for R1, R2, and R3
+        let r1_size = (pop_size as f64 * p_ratio).round() as usize;
+        let r2_size = (pop_size as f64 * (1.0 - 2.0 * p_ratio)).round() as usize;
+
+        // R1: First 10% of `ind_best`, then shuffle with random indices
+        let r1_slice = &ind_best[0..r1_size];
+        let interval_1 = Uniform::try_from(0..r1_slice.len()).expect("Gsk : error in random number generation!");  // Uniform::from(0..r1_slice.len());
+
+        let mut r1 = Vec::with_capacity(pop_size);
+        for _ in 0..pop_size {
+            let random_index = interval_1.sample(rng); //rng.gen_range(0..r1_slice.len());
+            r1.push(r1_slice[random_index]);
+        }
+
+        // R2: Next 80% of `ind_best`, then shuffle with random indices
+        let r2_slice = &ind_best[r1_size..r1_size + r2_size];
+        let mut r2 = Vec::with_capacity(pop_size);
+        let interval_2 = Uniform::try_from(0..r2_slice.len()).expect("Gsk : error in random number generation!"); // Uniform::from(0..r2_slice.len());
+
+        for _ in 0..pop_size {
+            let random_index = interval_2.sample(rng);
+            r2.push(r2_slice[random_index]);
+        }
+
+        // R3: Last 10% of `ind_best`, then shuffle with random indices
+        let r3_slice = &ind_best[r1_size + r2_size..];
+        let mut r3 = Vec::with_capacity(pop_size);
+        let interval_3 = Uniform::try_from(0..r3_slice.len()).expect("Gsk : error in random number generation!"); 
+        for _ in 0..pop_size {
+            let random_index = interval_3.sample(rng); //rng.gen_range(0..r3_slice.len());
+            r3.push(r3_slice[random_index]);
+        }
+        (r1, r2, r3)
+    }
+
 }
 
 impl<'a, P, E> Optimizer<P> for Gsk<'a, E>
@@ -101,10 +300,7 @@ where
         let bounds = problem.domain();
         let problem_size: usize = bounds.dimension();
         // --------------
-        let mut bsf_fit_var: f64 = f64::MAX; // the best fitness value.
-        let mut bsf_solution: Vec<f64> = vec![0.0; problem_size]; // the best solution
 
-        let mut fitness: Vec<f64> = vec![0.0f64; pop_size];
         let mut children_fitness: Vec<f64> = vec![0.0f64; pop_size];
         let mut run_funcvals: Vec<f64> = vec![0.0f64; max_iter + 1];
         // ------------------------------------------------------------
@@ -119,6 +315,121 @@ where
         let mut ui = real_uniform(pop_size, &bounds, &mut rng);
 
         // Initialize the main population:
+        let mut pop = real_uniform(pop_size, &bounds, &mut rng);
+        //  Objective function evaluation:
+        //  self.evaluate_solutions(&mut pop, &mut fitness);
+        let fitness = self.evaluator.evaluate(problem, &pop);
+
+        // check if f_obj returned feasible fitness values
+        if let Some(candidate) = first_nan(&fitness) {
+            return Err(Error::NonFiniteFitness {
+                iteration: 0,
+                candidate,
+                genome: pop[candidate].clone(),
+            });
+        }
+
+        // get the best solution and its index
+        let (bs_indx, bsfit) = min_with_index(&fitness).unwrap_or((0, fitness[0]));
+
+        // Save the best fitness value for convergence trend:
+
+        let bsf_solution = pop[bs_indx].clone(); // the best solution
+        let bsf_fit_var = bsfit; // the best fitness value.
+
+        // Callback after init.
+        if let Some(cb) = self.callback.as_mut() {
+            let info = Progress::new(0, 1, bsf_solution.as_slice(), bsf_fit_var);
+            if cb(&info).is_break() {
+                return Ok(SingleResult {
+                    best_genome: bsf_solution,
+                    best_fitness: bsf_fit_var,
+                    evaluations: 1,
+                    iterations: 0,
+                    stop_reason: StopReason::Callback,
+                    history: vec![bsf_fit_var],
+                    elapsed: start.elapsed(),
+                });
+            }
+        }
+        // ---------------------------------------
+        run_funcvals[0] = bsf_fit_var; //save history of convergence.
+ //--------------------------------------------------
+     let p: f64 = self.config.partition_size_p; // partion size
+     let kf = self.config.kf; //Knowledge Factor.
+     let kr = self.config.kr; //Knowledge Ratio.
+     let k = self.config.k; //Knowledge rate.
+    let mut g: usize = 0;
+    let mut d_gained_shared_junior = vec![0.0f64; pop_size];
+    let mut d_gained_shared_senior = vec![0.0f64; pop_size];
+    let problem_size_f64: f64 = problem_size as f64;
+
+        let mut done_evaluations: usize;
+ 
+      //THE MAIN LOOP
+let stop_reason = loop{
+     g += 1;
+     // ----------------------------------------------------------
+     
+    done_evaluations = (g - 1) * pop_size;
+
+            let next_batch = (max_iter * pop_size) - done_evaluations;
+            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
+
+            if let Some(r) =
+                self.config
+                    .stopping
+                    .check(g, done_evaluations, next_batch, bsf_fit_var)
+            {
+                break r;
+            }
+
+     // ----------------------------------------------------------
+       let d_gained_shared_value =
+                                problem_size_f64 * ((g_max_f64 - g as f64) / g_max_f64).powf(k);
+                            for j in 0..pop_size {
+                                d_gained_shared_junior[j] = d_gained_shared_value;
+                                //println!("d_gained_shared_junior[{}] = {}",j, d_gained_shared_junior[j]);
+                                d_gained_shared_senior[j] =
+                                    problem_size_f64 - d_gained_shared_junior[j];
+                            }
+
+// ------------------------------------------------------
+                            //Sorte and sorting indexes:
+                            let mut ind_best: Vec<usize> = (0..fitness.len()).collect();
+                            ind_best.sort_by(|&a, &b| fitness[a].total_cmp(&fitness[b]));
+                            //println!("fit : {:?} \n sort indexes are : {:?}", fitness, ind_best);
+                            //------------------------------------------------------------
+                            // PSEUDO-CODE FOR JUNIOR GAINING SHARING KNOWLEDGE PHASE:
+                                // Gained_Shared_Junior=zeros(pop_size, problem_size);
+                                self.update_gained_shared_junior(
+                                    &mut gained_shared_junior,
+                                    &pop,
+                                    &fitness,
+                                    &ind_best,
+                                    kf,
+                                    pop_size,
+                                    &mut rng, problem_size
+                                );
+
+                                // PSEUDO-CODE FOR SENIOR GAINING SHARING KNOWLEDGE PHASE:
+                                self.update_gained_shared_senior(
+                                    &mut gained_shared_senior,
+                                    &pop,
+                                    &fitness,
+                                    &ind_best,
+                                    p,
+                                    kf,
+                                    pop_size, &mut rng, problem_size
+                                );
+
+                                // check the lower and the upper bound.
+                               //  self.bound_constraint(&mut gained_shared_junior, &pop, pop_size);
+                               //  self.bound_constraint(&mut gained_shared_senior, &pop, pop_size);
+// ------------------------------------------------------------------
+
+                         break StopReason::MaxIterations;  
+};
 
         //
         Err(Error::problem("Not yet implemented", None))
