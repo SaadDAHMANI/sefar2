@@ -49,9 +49,14 @@ where
     E: Evaluator<P>,
 {
     type Output = SingleResult<Vec<f64>>;
+    type Config = PsoConfig;
 
     fn name(&self) -> &'static str {
         "PSO"
+    }
+
+    fn config(&self) -> &PsoConfig {
+        &self.config
     }
 
     fn optimize(&mut self, problem: &mut P) -> Result<Self::Output, Error> {
