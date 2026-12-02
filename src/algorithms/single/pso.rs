@@ -79,7 +79,7 @@ where
 
         for i in 0..dim {
             v_max.push((ub[i] - lb[i]) * 0.2f64);
-            v_min.push(-1.0 * v_max[i]);
+            v_min.push(-v_max[i]);
         }
 
         let mut cgcurve = vec![0.0f64; max_iter + 1]; // store the 1st evaluation (before the main loop).
@@ -171,7 +171,7 @@ where
             if let Some(r) =
                 self.config
                     .stopping
-                    .check(iter, done_evaluations, next_batch as usize, gbest_x_fit)
+                    .check(iter, done_evaluations, next_batch, gbest_x_fit)
             {
                 break r;
             }
@@ -230,7 +230,7 @@ where
                 //------------------------------------
                 // Update particles positions
                 for j in 0..dim {
-                    particles[k][j] = particles[k][j] + v[k][j];
+                    particles[k][j] += v[k][j];
                 }
                 //------------------------------------
                 for j in 0..dim {
@@ -263,7 +263,7 @@ where
             iterations: iter,
             evaluations: done_evaluations,
             history: cgcurve,
-            stop_reason: stop_reason,
+            stop_reason,
             elapsed: start.elapsed(),
         };
 
@@ -304,15 +304,16 @@ impl PsoConfig {
             ));
         }*/
 
-        if let Some(m) = self.stopping.max_evaluations {
-            if m < self.swarm_size {
-                issues.push(Issue::new(
-                    "stopping.max_evaluations",
-                    m,
-                    &format!("a value >= swarm_size ({})", self.swarm_size),
-                ));
-            }
+        if let Some(m) = self.stopping.max_evaluations
+            && m < self.swarm_size
+        {
+            issues.push(Issue::new(
+                "stopping.max_evaluations",
+                m,
+                &format!("a value >= swarm_size ({})", self.swarm_size),
+            ));
         }
+
         if issues.is_empty() {
             Ok(())
         } else {

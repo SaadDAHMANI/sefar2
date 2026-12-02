@@ -110,7 +110,7 @@ fn pso_sphere_parallel_test1() -> Result<(), sefar2::prelude::Error> {
 
     let mut problem = Sphere::new(5);
 
-    let mut algo = Pso::new(config.clone(), Parallel::new(2)?).with_callback(print_every(10));
+    let mut algo = Pso::new(config, Parallel::new(2)?).with_callback(print_every(10));
 
     if let Ok(output) = algo.optimize(&mut problem) {
         println!(
@@ -138,7 +138,7 @@ fn pso_sphere_parallel_print_every() -> Result<(), sefar2::prelude::Error> {
 
     let mut problem = Sphere::new(5);
 
-    let mut algo = Pso::new(config.clone(), Parallel::new(2)?).with_callback(print_every(10));
+    let mut algo = Pso::new(config, Parallel::new(2)?).with_callback(print_every(10));
 
     if let Ok(output) = algo.optimize(&mut problem) {
         println!(

@@ -51,7 +51,7 @@ impl Stopping {
             ));
         }
 
-        if self.target.map_or(false, |t| t.is_nan()) {
+        if self.target.is_some_and(|t| t.is_nan()) {
             issues.push(Issue::new(
                 "target",
                 self.target.unwrap_or(f64::NAN),
@@ -106,7 +106,7 @@ impl Stopping {
         next_batch: usize,
         best: f64,
     ) -> Option<StopReason> {
-        if self.target.map_or(false, |t| best <= t) {
+        if self.target.is_some_and(|t| best <= t) {
             return Some(StopReason::TargetReached);
         }
         if iterations > self.max_iterations {
@@ -115,7 +115,7 @@ impl Stopping {
 
         if self
             .max_evaluations
-            .map_or(false, |m| evaluations + next_batch > m)
+            .is_some_and(|m| evaluations + next_batch > m)
         {
             return Some(StopReason::MaxEvaluations);
         }

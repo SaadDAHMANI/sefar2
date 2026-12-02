@@ -29,7 +29,7 @@ pub trait Problem {
     /// Genome : Vec<f64>,
     /// Fitness : f64,
     ///
-    /// ```rust
+    /// ```ignore
     /// fn evaluate(&mut self, x: &Vec<f64>) -> f64 {
     ///
     ///    let cost = x[0] * x[0] + x[1] * x[1];

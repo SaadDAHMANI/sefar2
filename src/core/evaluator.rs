@@ -6,7 +6,7 @@ use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::sync::{Mutex, OnceLock};
 // ------------------------------------------------------------------------------------------
-///
+/// Evaluate Genomes using objective function.
 ///
 pub trait Evaluator<P: Problem> {
     fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness>;
