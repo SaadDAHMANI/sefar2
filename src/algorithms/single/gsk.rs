@@ -99,6 +99,8 @@ impl<'a, E> Gsk<'a, E> {
 
         let mut r3: Vec<usize> = (0..pop_size).map(|_| interval3.sample(rng)).collect();
 
+eprintln!("interval3 : {:?}", interval3 );
+eprintln!("r3 : {:?}", r3);
         // R0: Vector from 0 to pop_size-1
         let r0: Vec<usize> = (0..pop_size).collect();
 
@@ -453,7 +455,7 @@ where
     let mut done_evaluations: usize;
  
       //THE MAIN LOOP
-    let stop_reason = loop{
+    let stop_reason = loop {
      g += 1;
      // ----------------------------------------------------------
          done_evaluations = (g - 1) * pop_size;
@@ -481,7 +483,8 @@ where
                             //Sorte and sorting indexes:
                             let mut ind_best: Vec<usize> = (0..fitness.len()).collect();
                             ind_best.sort_by(|&a, &b| fitness[a].total_cmp(&fitness[b]));
-                            eprintln!("fit : {:?} \n sort indexes are : {:?}", fitness, ind_best);
+
+                            //eprintln!("fit : {:?} \n sort indexes are : {:?}", fitness, ind_best);
                             //------------------------------------------------------------
                             // PSEUDO-CODE FOR JUNIOR GAINING SHARING KNOWLEDGE PHASE:
                                 // Gained_Shared_Junior=zeros(pop_size, problem_size);
@@ -510,7 +513,7 @@ where
                                  self.bound_constraint(&mut gained_shared_junior, &pop, pop_size,&bounds);
                                  self.bound_constraint(&mut gained_shared_senior, &pop, pop_size, &bounds);                             
 // --------------------------------------------------------------
-let d_gained_shared_junior_mask = self
+                                let d_gained_shared_junior_mask = self
                                 .generate_d_gained_shared_junior_mask(
                                     &d_gained_shared_junior,
                                     pop_size, problem_size,  &mut rng
@@ -519,6 +522,7 @@ let d_gained_shared_junior_mask = self
                             //D_Gained_Shared_Senior_mask=~D_Gained_Shared_Junior_mask;
                             let mut d_gained_shared_senior_mask: Vec<Vec<bool>> =
                                 vec![vec![false; problem_size]; pop_size];
+
                             for i in 0..pop_size {
                                 for j in 0..problem_size {
                                     d_gained_shared_senior_mask[i][j] =
@@ -537,11 +541,13 @@ let d_gained_shared_junior_mask = self
                                 "d_gained_shared_junior_rand_mask : {:?}",
                                 d_gained_shared_junior_rand_mask
                             ); */
- let d_gained_shared_junior_mask = self.and_masks(
+
+                             let d_gained_shared_junior_mask = self.and_masks(
                                 &d_gained_shared_junior_mask,
                                 &d_gained_shared_junior_rand_mask,
                                 pop_size, problem_size
                             );
+
                             let d_gained_shared_senior_rand_mask =
                                 self.generate_d_gained_shared_rand_mask(kr, pop_size, problem_size, &mut rng);
 
@@ -555,9 +561,9 @@ let d_gained_shared_junior_mask = self
                              for i in 0..pop_size {
                                   ui[i].copy_from_slice(pop[i].as_slice());
                                 // copy_solution(&pop[i], &mut ui[i], problem_size);
-                              
                             }
-
+                            
+// eprintln!("pop:\n {:?}, \n ui: \n {:?}", pop, ui);
                              //ui(D_Gained_Shared_Junior_mask) = Gained_Shared_Junior(D_Gained_Shared_Junior_mask);
 
                             for i in 0..pop_size {
@@ -597,6 +603,7 @@ let d_gained_shared_junior_mask = self
                                     bsf_solution.copy_from_slice(ui[i].as_slice());
                                 }
                             }
+                            
                             /* println!(
                                 "iter : {} -- best_fit : {} -- best_sol:{:?}",
                                 g, bsf_fit_var, bsf_solution
@@ -759,9 +766,9 @@ impl Default for GskConfig {
     ///
     fn default() -> Self {
         GskConfig {
-            population_size: 20,
+            population_size: 12,
             stopping: Stopping {
-                max_iterations: 30,
+                max_iterations: 2,
                 max_evaluations: None,
                 target: None,
             },
