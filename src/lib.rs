@@ -5,6 +5,7 @@ pub mod operators;
 pub mod utils;
 
 pub mod prelude {
+    pub use crate::algorithms::gsk::GskConfig;
     pub use crate::algorithms::pso::{Pso, PsoConfig};
     pub use crate::core::callback::{Callback, Progress};
     pub use crate::core::config::AlgorithmConfig;

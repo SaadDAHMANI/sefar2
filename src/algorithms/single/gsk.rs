@@ -1,4 +1,5 @@
 // GSK file
+/*
 /// GSK : Gaining-Sharing Knowedge algorithm.
 /// Reference:
 /// Mohamed, A. W., Hadi, A. A., & Mohamed, A. K. (2020).
@@ -9,6 +10,118 @@
 ///
 /// Written in Rust by Dr. Saad Dahmani <sd.dahmani2000@gmail.com>
 ///
+ */
 
+use crate::core::{config::AlgorithmConfig, error::Issue, stopping::Stopping};
+use crate::operators::boundary::BoundaryHandling;
 
+#[derive(Clone, Copy, Debug)]
+pub struct GskConfig {
+    /// Number of search agents.
+    pub population_size: usize,
 
+    pub stopping: Stopping,
+
+    pub boundary: BoundaryHandling,
+
+    /// p is the partition size ratio (p in [0, 1], i.e p varies from 0% to 100%).
+    /// Number of best individuals = p*100%;
+    /// Number of middle individuals = population_size - 2*p*100%;
+    /// Number of worst individuals = p*100%.
+    pub partition_size_p: f64,
+
+    /// kf is the knowledge factor parameter (kf > 0). The default value is kf = 0.5.
+    pub kf: f64,
+
+    /// kr is the knowledge ratio (kr in [0, 1]). The default value is kr = 0.9.
+    pub kr: f64,
+
+    /// k is the knowedge rate (k>0). The default value is k=10.
+    pub k: f64,
+}
+
+impl AlgorithmConfig for GskConfig {
+    fn population_size(&self) -> usize {
+        self.population_size
+    }
+
+    fn stopping(&self) -> &Stopping {
+        &self.stopping
+    }
+
+    fn check(&self, issues: &mut Vec<Issue>) {
+        if self.population_size == 0 {
+            issues.push(Issue::new(
+                "population_size",
+                self.population_size,
+                "an integer >= 1",
+            ));
+        }
+        if self.partition_size_p < 0.0
+            || self.partition_size_p > 1.0
+            || self.partition_size_p.is_nan()
+        {
+            issues.push(Issue::new(
+                "patition_size_p",
+                self.partition_size_p,
+                "a value in intervall [0, 1]",
+            ));
+        }
+
+        if self.kf < 0.0 || self.kf.is_nan() {
+            issues.push(Issue::new("knowledge factor (kf)", self.kf, "a value > 0"));
+        };
+
+        if self.kr < 0.0 || self.kr > 1.0 || self.kr.is_nan() {
+            issues.push(Issue::new(
+                "knowledge ratio (kr)",
+                self.kr,
+                "a value in intervall [0, 1]",
+            ));
+        }
+
+        if self.k < 0.0 || self.k.is_nan() {
+            issues.push(Issue::new("knowledge rate (k)", self.k, "a value > 0"));
+        };
+    }
+}
+
+impl Default for GskConfig {
+    ///
+    /// Return the default values of parameters, as follows:
+    ///
+    /// ~~~
+    /// use sefar2::prelude::*;
+    ///
+    ///  GskConfig {
+    ///        population_size: 12,
+    ///        stopping: Stopping {
+    ///            max_iterations: 5,
+    ///            max_evaluations: None,
+    ///            target: None,
+    ///        },
+    ///         boundary: BoundaryHandling::Clamp,
+    ///        partition_size_p: 0.1,
+    ///        kf: 0.5f64,
+    ///        kr: 0.9f64,
+    ///        k: 10.0f64,
+    ///    };
+    /// ~~~
+    ///
+    fn default() -> Self {
+        GskConfig {
+            population_size: 12,
+            stopping: Stopping {
+                max_iterations: 5,
+                max_evaluations: None,
+                target: None,
+            },
+
+            boundary: BoundaryHandling::Clamp,
+            partition_size_p: 0.1,
+            kf: 0.5f64,
+            kr: 0.9f64,
+            k: 10.0f64,
+        }
+    }
+}
