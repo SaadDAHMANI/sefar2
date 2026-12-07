@@ -66,20 +66,8 @@ impl AlgorithmConfig for EaoConfig {
                 "an integer >= 1",
             ));
         }
-        if self.c1 < 0.0 || self.c1.is_nan() {
-            issues.push(Issue::new("c1", self.c1, "a value >= 0"));
+        if self.ec < 0.0 || ec.is_nan() {
+            issues.push(Issue::new("ec", self.ec, "a value >= 0"));
         }
-        if self.c2 < 0.0 || self.c2.is_nan() {
-            issues.push(Issue::new("c2", self.c2, "a value >= 0"));
-        }
-
-        /*
-        if !(self.velocity_clamp > 0.0) {
-            issues.push(Issue::new(
-                "velocity_clamp",
-                self.velocity_clamp,
-                "a value > 0",
-            ));
-        }*/
     }
 }
