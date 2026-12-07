@@ -95,7 +95,7 @@ impl<'a, E> Gsk<'a, E> {
         let mut r1: Vec<usize> = vec![0; pop_size];
         let mut r2: Vec<usize> = vec![0; pop_size];
         
-        let interval3 = Uniform::try_from(0..pop_size).unwrap(); // Uniform::from(0..pop_size);
+        let interval3 = Uniform::try_from(0..pop_size).unwrap(); // pop_size cannot be null.  Uniform::from(0..pop_size);
 
         let mut r3: Vec<usize> = (0..pop_size).map(|_| interval3.sample(rng)).collect();
 
