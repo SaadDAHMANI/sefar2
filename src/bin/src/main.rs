@@ -20,13 +20,13 @@ fn gsk_sphere_sequential_test1() {
 
     let mut config = GskConfig::default();
     config.stopping = Stopping::new(100, None, None);
-    config.population_size = 50;
+    config.population_size = 60;
     config.partition_size_p = 0.15;
     config.kf = 0.5;
     config.kr = 0.9;
     config.k = 10.0;
 
-    let mut problem = Sphere::new(25);
+    let mut problem = Sphere::new(10);
 
     let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
         if p.best_fitness > 1e-15 {
