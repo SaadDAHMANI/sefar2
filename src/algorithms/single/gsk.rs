@@ -249,8 +249,14 @@ problem_size : usize,
             let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "reduce partition_size_p  and/or increase population.")];
             return Err(Error::InvalidConfig { issues });
         }
-                
-        let interval_1 = Uniform::try_from(0..r1_slice.len()).expect("Gsk : error in random number generation!");  // Uniform::from(0..r1_slice.len());
+
+         let interval_1 = match Uniform::try_from(0..r1_slice.len()){
+            Ok(range)=> range,
+            Err(_) => {                
+                   let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "adjust partition_size_p and/or increase population size.")];
+                   return Err(Error::InvalidConfig { issues });
+            }
+        };
 
         let mut r1 = Vec::with_capacity(pop_size);
         for _ in 0..pop_size {
@@ -269,7 +275,13 @@ problem_size : usize,
         }
         
         let mut r2 = Vec::with_capacity(pop_size);
-        let interval_2 = Uniform::try_from(0..r2_slice.len()).expect("Gsk : error in random number generation!"); // Uniform::from(0..r2_slice.len());
+        let interval_2 = match Uniform::try_from(0..r2_slice.len()){
+            Ok(range)=> range,
+            Err(_) => {                
+                  let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "adjust partition_size_p and/or increase population size.")];
+                  return Err(Error::InvalidConfig { issues });
+            }
+        };
 
         for _ in 0..pop_size {
             let random_index = interval_2.sample(rng);
@@ -287,7 +299,15 @@ problem_size : usize,
        // eprintln!("r3_slice : {:?}", r3_slice);
         
         let mut r3 = Vec::with_capacity(pop_size);
-        let interval_3 = Uniform::try_from(0..r3_slice.len()).expect("Gsk : error in random number generation!"); 
+
+        let interval_3 = match Uniform::try_from(0..r3_slice.len()){
+           Ok(range)=> range,
+            Err(_) => {                
+                  let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "adjust partition_size_p and/or increase population size.")];
+                  return Err(Error::InvalidConfig { issues });
+            }          
+        };
+        
         for _ in 0..pop_size {
             let random_index = interval_3.sample(rng); //rng.gen_range(0..r3_slice.len());
             r3.push(r3_slice[random_index]);
