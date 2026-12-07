@@ -18,13 +18,22 @@ fn main() {
 fn gsk_sphere_sequential_test1() {
     eprintln!("--> Sphere - GSK - Sequential.");
 
-    let mut config = GskConfig::default();
-    config.stopping = Stopping::new(100, None, None);
-    config.population_size = 60;
-    config.partition_size_p = 0.15;
-    config.kf = 0.5;
-    config.kr = 0.9;
-    config.k = 10.0;
+    let stopping = Stopping::new(100, None, None);
+    let population_size = 60;
+    let partition_size_p = 0.15;
+    let kf = 0.5;
+    let kr = 0.9;
+    let k = 10.0;
+
+    let config = GskConfig::new(
+        population_size,
+        stopping,
+        BoundaryHandling::Clamp,
+        partition_size_p,
+        kf,
+        kr,
+        k,
+    );
 
     let mut problem = Sphere::new(10);
 

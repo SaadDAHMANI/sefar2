@@ -107,7 +107,7 @@ impl<'a, E> Gsk<'a, E> {
 
         // Fill R1 and R2 according to the position of each element in `ind_best`
         for i in 0..pop_size {
-            let ind = self.find_indices(&ind_best, i);
+            let ind = self.find_indices(ind_best, i);
             if ind == 0 {
                 // Best
                 r1[i] = ind_best[1];
@@ -200,7 +200,7 @@ impl<'a, E> Gsk<'a, E> {
         
 problem_size : usize,
    )-> Result<(), Error> {
-        let (r1, r2, r3) = self.gained_shared_senior_r1r2r3(&ind_best, p, rng)?;
+        let (r1, r2, r3) = self.gained_shared_senior_r1r2r3(ind_best, p, rng)?;
         //let pop_size = self.params.population_size;
         // let problem_size = self.params.problem_dimension;
 
@@ -838,18 +838,16 @@ impl Default for GskConfig {
 #[cfg(test)]
 mod gsk_test {
     use super::*;
-    use crate::benchmarks::real::Sphere;
+    // use crate::benchmarks::real::Sphere;
     use crate::prelude::Sequential;
     #[test]
     fn gsk_gained_shared_junior_r1r2r3_test_1() {
         
         let config: GskConfig = GskConfig::new(12, Stopping::new(2, None, None), BoundaryHandling::Clamp, 0.2, 0.5, 0.9, 10.0);
-        let mut fo = Sphere::new(5);
-
+        //let mut fo = Sphere::new(5);
         let mut rng = crate::utils::make_rng(None).0;
-
-        let mut gsk = Gsk::new(config, Sequential);
-        let _ = gsk.optimize(&mut fo);
+        let  gsk = Gsk::new(config, Sequential);
+        // let _ = gsk.optimize(&mut fo);
 
         // matlab values : ind_best = [ 6  1  9  8 10  5  7  11  2  4 12  3]
         let ind_best: Vec<usize> = vec![5, 0, 8, 7, 9, 4, 6, 10, 1, 3, 11, 2];
@@ -872,13 +870,12 @@ mod gsk_test {
     fn gsk_gained_shared_junior_r1r2r3_test_2() {
 
         let config: GskConfig = GskConfig::new(15, Stopping::new(2, None, None), BoundaryHandling::Clamp, 0.2, 0.5, 0.9, 10.0);
-        let mut fo = Sphere::new(5);
+        //let fo = Sphere::new(5);
 
         let mut rng = crate::utils::make_rng(None).0;
 
-        let mut gsk = Gsk::new(config, Sequential);
-        let _ = gsk.optimize(&mut fo);
-
+        let  gsk = Gsk::new(config, Sequential);
+        // let _ = gsk.optimize(&mut fo);
 
         //----------------------------------------------------------------------------------
         let ind_best: Vec<usize> = vec![3, 4, 10, 14, 9, 13, 7, 2, 12, 5, 8, 11, 0, 6, 1];
@@ -892,26 +889,32 @@ mod gsk_test {
         assert_eq!(r1, ans_r1);
         assert_eq!(r2, ans_r2);
     }
-/*
+
     #[test]
     fn gsk_gained_shared_senior_r1r2r3_test_1() {
-        let settings: GSKparams = GSKparams::default();
-        let mut fo = Sphere {};
-        let gsk: GSK<Sphere> = GSK::new(&settings, &mut fo);
 
+        let config: GskConfig = GskConfig::new(12, Stopping::new(2, None, None), BoundaryHandling::Clamp, 0.2, 0.5, 0.9, 10.0);
+        // let mut fo = Sphere::new(5);
+
+        let mut rng = crate::utils::make_rng(None).0;
+
+        let  gsk = Gsk::new(config, Sequential);
+        // let _ = gsk.optimize(&mut fo);
+                
+//----------------------------------------------------
         let ind_best: Vec<usize> = vec![5, 0, 8, 7, 9, 4, 6, 10, 1, 3, 11, 2];
 
-        let ans_r1: Vec<usize> = vec![5; settings.population_size];
+        let ans_r1: Vec<usize> = vec![5; config.population_size];
 
-        let ans_r3: Vec<usize> = vec![2; settings.population_size];
+        let ans_r3: Vec<usize> = vec![2; config.population_size];
 
         let p = 0.1f64;
 
-        let (r1, r2, r3) = gsk.gained_shared_senior_r1r2r3(&ind_best, p);
+        let (r1, r2, r3) = gsk.gained_shared_senior_r1r2r3(&ind_best, p, &mut rng).unwrap();
 
         assert_eq!(r1, ans_r1);
         assert_eq!(r3, ans_r3);
-        for i in 0..settings.population_size {
+        for i in 0..config.population_size {
             assert_ne!(r1[i], r2[i]);
             assert_ne!(r3[i], r2[i]);
         }
@@ -919,17 +922,18 @@ mod gsk_test {
 
     #[test]
     fn gsk_gained_shared_senior_r1r2r3_test_2() {
-        let mut settings: GSKparams = GSKparams::default();
-        settings.population_size = 15;
 
-        let mut fo = Sphere {};
-        let gsk: GSK<Sphere> = GSK::new(&settings, &mut fo);
-
+        let config: GskConfig = GskConfig::new(15, Stopping::new(2, None, None), BoundaryHandling::Clamp, 0.2, 0.5, 0.9, 10.0);
+        // let mut fo = Sphere::new(5);
+        let mut rng = crate::utils::make_rng(None).0;
+        let  gsk = Gsk::new(config, Sequential);
+       //  let _ = gsk.optimize(&mut fo);
+ //------------------------------------------------------------
         let ind_best: Vec<usize> = vec![3, 4, 10, 14, 9, 13, 7, 2, 12, 5, 8, 11, 0, 6, 1];
 
-        let ans_r3: Vec<usize> = vec![1; settings.population_size];
+        let ans_r3: Vec<usize> = vec![1; config.population_size];
         let p = 0.1f64;
-        let (r1, r2, r3) = gsk.gained_shared_senior_r1r2r3(&ind_best, p);
+        let (r1, r2, r3) = gsk.gained_shared_senior_r1r2r3(&ind_best, p, &mut rng).unwrap();
 
         let x1: usize = 3;
         let x2: usize = 4;
@@ -943,12 +947,12 @@ mod gsk_test {
 
         assert_eq!(r3, ans_r3);
 
-        for i in 0..settings.population_size {
+        for i in 0..config.population_size {
             assert_ne!(r1[i], r2[i]);
             assert_ne!(r3[i], r2[i]);
         }
     }
-    */
+    
 
     /*
             #[test]
