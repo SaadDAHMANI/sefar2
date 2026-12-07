@@ -355,7 +355,7 @@ impl Default for PsoConfig {
 }
 
 #[cfg(test)]
-mod pso_tests {
+mod pso_test {
     use super::*;
 
     #[test]
