@@ -409,7 +409,7 @@ where
     type Config = GskConfig;
 
     fn name(&self) -> &'static str {
-        "pso"
+        "gsk"
     }
 
     fn config(&self) -> &GskConfig {
