@@ -99,8 +99,9 @@ impl<'a, E> Gsk<'a, E> {
 
         let mut r3: Vec<usize> = (0..pop_size).map(|_| interval3.sample(rng)).collect();
 
-eprintln!("interval3 : {:?}", interval3 );
-eprintln!("r3 : {:?}", r3);
+       //  eprintln!("interval3 : {:?}", interval3 );
+       //  eprintln!("r3 : {:?}", r3);
+
         // R0: Vector from 0 to pop_size-1
         let r0: Vec<usize> = (0..pop_size).collect();
 
@@ -198,8 +199,8 @@ eprintln!("r3 : {:?}", r3);
         rng: &mut AlgoRng,
         
 problem_size : usize,
-   ) {
-        let (r1, r2, r3) = self.gained_shared_senior_r1r2r3(&ind_best, p, rng);
+   )-> Result<(), Error> {
+        let (r1, r2, r3) = self.gained_shared_senior_r1r2r3(&ind_best, p, rng)?;
         //let pop_size = self.params.population_size;
         // let problem_size = self.params.problem_dimension;
 
@@ -224,6 +225,7 @@ problem_size : usize,
                 }
             }
         }
+        Ok(())
     }
     
     fn gained_shared_senior_r1r2r3(
@@ -231,15 +233,23 @@ problem_size : usize,
         ind_best: &[usize],
         p_ratio: f64,
         rng: &mut AlgoRng, 
-    ) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
+    ) -> Result<(Vec<usize>, Vec<usize>, Vec<usize>), Error> {
         let pop_size = ind_best.len();
         //let p_ratio = self.params.get_partition_size_p();
         // Calculate the ranges for R1, R2, and R3
         let r1_size = (pop_size as f64 * p_ratio).round() as usize;
         let r2_size = (pop_size as f64 * (1.0 - 2.0 * p_ratio)).round() as usize;
 
+
         // R1: First 10% of `ind_best`, then shuffle with random indices
         let r1_slice = &ind_best[0..r1_size];
+        
+        // eprintln!("r1_slice = {:?}", r1_slice);
+        if r1_slice.is_empty(){
+            let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "reduce partition_size_p  and/or increase population.")];
+            return Err(Error::InvalidConfig { issues });
+        }
+                
         let interval_1 = Uniform::try_from(0..r1_slice.len()).expect("Gsk : error in random number generation!");  // Uniform::from(0..r1_slice.len());
 
         let mut r1 = Vec::with_capacity(pop_size);
@@ -250,6 +260,14 @@ problem_size : usize,
 
         // R2: Next 80% of `ind_best`, then shuffle with random indices
         let r2_slice = &ind_best[r1_size..r1_size + r2_size];
+
+        // eprintln!("r2_slice = {:?}", r2_slice);
+
+        if r2_slice.is_empty(){
+            let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "reduce partition_size_p  and/or increase population.")];
+            return Err(Error::InvalidConfig { issues });
+        }
+        
         let mut r2 = Vec::with_capacity(pop_size);
         let interval_2 = Uniform::try_from(0..r2_slice.len()).expect("Gsk : error in random number generation!"); // Uniform::from(0..r2_slice.len());
 
@@ -260,13 +278,21 @@ problem_size : usize,
 
         // R3: Last 10% of `ind_best`, then shuffle with random indices
         let r3_slice = &ind_best[r1_size + r2_size..];
+
+        if r3_slice.is_empty(){                      
+            let issues = vec![Issue::new("Gsk partition_size_p", p_ratio, "reduce partition_size_p  and/or increase population.")];
+            return Err(Error::InvalidConfig { issues });
+        }
+
+       // eprintln!("r3_slice : {:?}", r3_slice);
+        
         let mut r3 = Vec::with_capacity(pop_size);
         let interval_3 = Uniform::try_from(0..r3_slice.len()).expect("Gsk : error in random number generation!"); 
         for _ in 0..pop_size {
             let random_index = interval_3.sample(rng); //rng.gen_range(0..r3_slice.len());
             r3.push(r3_slice[random_index]);
         }
-        (r1, r2, r3)
+       Ok((r1, r2, r3))
     }
 
 
@@ -443,7 +469,7 @@ where
         // ---------------------------------------
         run_funcvals[0] = bsf_fit_var; //save history of convergence.
  //--------------------------------------------------
-     let p: f64 = self.config.validated_partition_size_p(); // partion size
+     let p: f64 = self.config.partition_size_p; // partion size
      let kf = self.config.kf; //Knowledge Factor.
      let kr = self.config.kr; //Knowledge Ratio.
      let k = self.config.k; //Knowledge rate.
@@ -507,7 +533,7 @@ where
                                     p,
                                     kf,
                                     pop_size, &mut rng, problem_size
-                                );
+                                )?;
 
                                 // check the lower and the upper bound.
                                  self.bound_constraint(&mut gained_shared_junior, &pop, pop_size,&bounds);
@@ -682,18 +708,11 @@ pub struct GskConfig {
 }
 
 impl GskConfig{
-    
-    /// Check the partition size rate 'p'.v
-    pub fn validated_partition_size_p(&self) -> f64 {
-        let group1_size: f64 = (self.population_size as f64 * self.partition_size_p).round();
-        let group3_size: f64 = (self.population_size as f64 - 2.0 * group1_size).round();
-        //println!("group1 : {}, group3: {}", group1_size, group3_size);
-        if group1_size < 1.0 || group3_size < 1.0 {
-            0.1f64
-        } else {
-            self.partition_size_p
-        }
+
+    pub fn new(population_size: usize, stopping: Stopping, boundary: BoundaryHandling, partition_size_p: f64, kf:f64, kr:f64, k: f64)-> Self{
+        Self { population_size , stopping, boundary, partition_size_p, kf, kr, k }
     }
+            
 }
 
 impl AlgorithmConfig for GskConfig {
@@ -706,6 +725,7 @@ impl AlgorithmConfig for GskConfig {
     }
 
     fn check(&self, issues: &mut Vec<Issue>) {
+    
         if self.population_size == 0 {
             issues.push(Issue::new(
                 "population_size",
@@ -723,6 +743,19 @@ impl AlgorithmConfig for GskConfig {
                 "a value in intervall [0, 1]",
             ));
         }
+
+       //----------Validate partition p parameter
+       
+        let group1_size: f64 = (self.population_size() as f64 * self.partition_size_p).round();
+        if group1_size <1.0 {
+            issues.push(Issue::new("GSK partition_size_p", self.partition_size_p, "the given value of patition_size_p is low, and do not allow search groups creation. Increase its value or increase the search population size."));
+        }
+            let group3_size: f64 = (self.population_size() as f64 - 2.0 * group1_size).round();
+            if group3_size <1.0{
+
+            issues.push(Issue::new("GSK partition_size_p", self.partition_size_p, "the given value of patition_size_p is high, and do not allow search groups creation. Decrease its value or increase the search population size."));
+           }
+               // -------------------------------------- 
 
         if self.kf < 0.0 || self.kf.is_nan() {
             issues.push(Issue::new("knowledge factor (kf)", self.kf, "a value > 0"));
@@ -752,7 +785,7 @@ impl Default for GskConfig {
     ///  GskConfig {
     ///        population_size: 12,
     ///        stopping: Stopping {
-    ///            max_iterations: 3,
+    ///            max_iterations: 70,
     ///            max_evaluations: None,
     ///            target: None,
     ///        },
@@ -766,9 +799,9 @@ impl Default for GskConfig {
     ///
     fn default() -> Self {
         GskConfig {
-            population_size: 12,
+            population_size: 20,
             stopping: Stopping {
-                max_iterations: 2,
+                max_iterations: 10,
                 max_evaluations: None,
                 target: None,
             },

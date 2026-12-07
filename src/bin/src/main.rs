@@ -7,7 +7,7 @@ use sefar2::prelude::*;
 fn main() {
     println!("Hello, Sefar2!");
     gsk_sphere_sequential_test1();
-    // pso_sphere_sequential_test1();
+    //  pso_sphere_sequential_test1();
     // pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
     // let _ = pso_sphere_parallel_test1();
@@ -19,15 +19,19 @@ fn gsk_sphere_sequential_test1() {
     eprintln!("--> Sphere - GSK - Sequential.");
 
     let mut config = GskConfig::default();
-    // config.stopping = Stopping::default().with_max_iterations(100);
-    config.population_size = 5;
+    config.stopping = Stopping::new(100, None, None);
+    config.population_size = 50;
+    config.partition_size_p = 0.15;
+    config.kf = 0.5;
+    config.kr = 0.9;
+    config.k = 10.0;
 
     let mut problem = Sphere::new(5);
 
     let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
-        if p.best_fitness > 1e-4 {
+        if p.best_fitness > 1e-15 {
             eprintln!(
-                "Gsk -- iter: {}; best-fit: {:.5}.",
+                "Gsk -- iter: {}; best-fit: {:?}.",
                 p.iteration, p.best_fitness
             );
             ControlFlow::Continue(())
@@ -36,12 +40,13 @@ fn gsk_sphere_sequential_test1() {
         }
     });
 
-    if let Ok(output) = algox.optimize(&mut problem) {
-        println!(
-            "Gsk -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
-            output.best_fitness, output.best_genome, output.evaluations
-        );
-    }
+    match algox.optimize(&mut problem) {
+        Ok(output) => println!(
+            "Gsk -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}, TIME :{:?}",
+            output.best_fitness, output.best_genome, output.evaluations, output.elapsed
+        ),
+        Err(eror) => println!("Gsk exit with error : {}", eror),
+    };
 }
 
 #[allow(dead_code)]
@@ -51,15 +56,15 @@ fn pso_sphere_sequential_test1() {
     let config = PsoConfig {
         c1: 1.0,
         c2: 2.0,
-        swarm_size: 20,
-        stopping: Stopping::default(),
+        swarm_size: 50,
+        stopping: Stopping::new(100, None, None),
         boundary: BoundaryHandling::Clamp,
     };
 
     let mut problem = Sphere::new(5);
 
     let mut algox = Pso::new(config, Sequential).with_callback(|p| {
-        if p.best_fitness > 1e-4 {
+        if p.best_fitness > 1e-15 {
             eprintln!("iter: {}; best-fit: {:.5}.", p.iteration, p.best_fitness);
             ControlFlow::Continue(())
         } else {

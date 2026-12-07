@@ -33,6 +33,17 @@ impl Default for Stopping {
     }
 }
 impl Stopping {
+    pub fn new(
+        max_iterations: usize,
+        max_evaluations: Option<usize>,
+        target_fit: Option<f64>,
+    ) -> Self {
+        Self {
+            max_iterations,
+            max_evaluations,
+            target: target_fit,
+        }
+    }
     pub fn collect_issues(&self, issues: &mut Vec<Issue>) {
         if self.max_iterations == 0 && self.max_evaluations.is_none() && self.target.is_none() {
             issues.push(Issue::new(

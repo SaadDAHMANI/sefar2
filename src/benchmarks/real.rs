@@ -19,7 +19,7 @@ impl Problem for Sphere {
     type Domain = Bounds;
 
     fn domain(&self) -> Bounds {
-        Bounds::uniform(-10.0, 10.0, self.dim)
+        Bounds::uniform(-100.0, 100.0, self.dim)
     }
 
     fn evaluate(&mut self, x: &Vec<f64>) -> f64 {
