@@ -1,12 +1,13 @@
 use std::ops::ControlFlow;
 
-use sefar2::benchmarks::real::{Sphere, SumAbsFunction};
+use sefar2::benchmarks::real::{F1, Sphere, SumAbsFunction};
 use sefar2::prelude::Parallel;
 use sefar2::prelude::*;
 
 fn main() {
     println!("Hello, Sefar2!");
-    gsk_sphere_sequential_test1();
+    //    gsk_sphere_sequential_test1();
+    gsk_f1_sequential_test1();
     //  eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
     // pso_sphere_sequential_print_simple_test();
@@ -82,6 +83,40 @@ fn gsk_sphere_sequential_test1() {
             ControlFlow::Break(())
         }
     });
+
+    match algox.optimize(&mut problem) {
+        Ok(output) => println!(
+            "Gsk -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}, TIME :{:?}",
+            output.best_fitness, output.best_genome, output.evaluations, output.elapsed
+        ),
+        Err(eror) => println!("Gsk exit with error : {}", eror),
+    };
+}
+
+#[allow(dead_code)]
+fn gsk_f1_sequential_test1() {
+    eprintln!("--> F1 - GSK - Sequential.");
+
+    let stopping = Stopping::new(400, None, None);
+    let population_size = 50;
+    let partition_size_p = 0.10;
+    let kf = 0.5;
+    let kr = 0.9;
+    let k = 10.0;
+
+    let config = GskConfig::new(
+        population_size,
+        stopping,
+        BoundaryHandling::Reflect,
+        partition_size_p,
+        kf,
+        kr,
+        k,
+    );
+
+    let mut problem = F1::new(10); // SumAbsFunction::new(10);
+    //
+    let mut algox = Gsk::new(config, Sequential).with_callback(print_simple());
 
     match algox.optimize(&mut problem) {
         Ok(output) => println!(
