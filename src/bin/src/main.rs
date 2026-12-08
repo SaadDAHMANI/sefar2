@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
 
-use sefar2::benchmarks::real::{F1, Sphere, SumAbsFunction};
+use sefar2::benchmarks::real::{Sphere, SumAbsFunction};
+
 use sefar2::prelude::Parallel;
 use sefar2::prelude::*;
 

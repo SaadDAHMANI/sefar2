@@ -51,27 +51,3 @@ impl Problem for SumAbsFunction {
         genome.iter().map(|x| x.abs()).sum()
     }
 }
-
-/// Bent Cigar Function (CEC 2017)
-pub struct F1 {
-    pub dim: usize,
-}
-
-impl F1 {
-    pub fn new(dim: usize) -> Self {
-        Self { dim }
-    }
-}
-impl Problem for F1 {
-    type Genome = Vec<f64>;
-    type Fitness = f64;
-    type Domain = Bounds;
-
-    fn domain(&self) -> Bounds {
-        Bounds::uniform(-100.0, 100.0, self.dim)
-    }
-
-    fn evaluate(&mut self, genome: &Self::Genome) -> Self::Fitness {
-        genome[0].powi(2) + 1e6 * genome.iter().skip(1).map(|v| v * v).sum::<f64>() + 100.0
-    }
-}
