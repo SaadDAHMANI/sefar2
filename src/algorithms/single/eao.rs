@@ -2,7 +2,10 @@
 use std::ops::ControlFlow;
 use std::time::Instant;
 
-use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
+use rand::distr::{Distribution, Uniform};
+
+use crate::operators::init::{fill_by_random_uniform, real_uniform};
+use crate::utils::{self, AlgoRng};
 use crate::{
     core::{
         callback::{Callback, Progress},
@@ -27,7 +30,7 @@ use crate::{
 /// The Journal of Supercomputing, 81(5), 686
 /// Paper link: <https://link.springer.com/article/10.1007/s11227-025-07052-w>
 /// Original source code : <https://github.com/AliRodan/Enzyme-Action-Optimizer>
-///  
+///
 /// Written in Rust by Saad Dahmani <sd.dahmani2000@gmail.com>
 ///
 pub struct Eao<'a, E> {
@@ -65,6 +68,85 @@ impl<'a, E> Eao<'a, E> {
     pub fn evaluator(&self) -> &E {
         &self.evaluator
     }
+
+    fn pick_two_random_distinct_substrates(dim: usize, rng: &mut AlgoRng) -> (usize, usize) {
+        let between = Uniform::try_from(0..dim).unwrap();
+
+        let indx1: usize = between.sample(rng);
+        let mut indx2: usize = indx1;
+        let mut counter: usize = 0;
+
+        while indx1 == indx2 {
+            indx2 = between.sample(rng);
+            counter += 1;
+            if counter > 100 {
+                break;
+            }
+            // println!("counter = {}", counter);
+        }
+        (indx1, indx2)
+    }
+    fn do_second_substrate_position(
+        candidate_a: &mut [f64],
+        candidate_b: &mut [f64],
+        substrate: &[f64],
+        best_substrate: &[f64],
+        s1: &[f64],
+        s2: &[f64],
+        af: f64,
+        active_dim: usize,
+        ec: f64,
+        rng: &mut AlgoRng,
+        lb: &[f64],
+        ub: &[f64],
+    ) {
+        let mut rand_vec = vec![0.0; active_dim];
+        fill_by_random_uniform(&mut rand_vec, rng, 0.0, 1.0);
+
+        //  println!("rand_vc : {:?}", rand_vec);
+
+        let sca1: Vec<f64> = rand_vec.iter().map(|x| ec + (1.0 - ec) * x).collect();
+
+        // println!("scA1: {:?}", sca1);
+
+        fill_by_random_uniform(&mut rand_vec, rng, 0.0, 1.0);
+
+        // println!("rand_vc : {:?}", rand_vec);
+        let exa: Vec<f64> = rand_vec
+            .iter()
+            .map(|x| (ec + (1.0 - ec) * x) * af)
+            .collect();
+
+        // println!("exa : {:?}", exa);
+        for j in 0..active_dim {
+            candidate_a[j] = substrate[j]
+                + sca1[j] * (s1[j] - s2[j])
+                + (exa[j] * (best_substrate[j] - substrate[j]));
+        }
+
+        // Space bound
+        for j in 0..active_dim {
+            candidate_a[j] = f64::min(candidate_a[j], ub[j]);
+            candidate_a[j] = f64::max(candidate_a[j], lb[j]);
+        }
+        // ==============================================================================================
+        // Scalar random factors  for all dimensions
+
+        let intervall = Uniform::try_from(0.0f64..=1.0).unwrap();
+
+        let scb1 = ec + (1.0 - ec) * intervall.sample(rng);
+        let exb = (ec + (1.0 - ec) * intervall.sample(rng)) * af;
+        for j in 0..active_dim {
+            candidate_b[j] =
+                substrate[j] + scb1 * (s1[j] - s2[j]) + exb * (best_substrate[j] - substrate[j]);
+        }
+
+        // Space bound
+        for j in 0..active_dim {
+            candidate_b[j] = f64::min(candidate_b[j], ub[j]);
+            candidate_b[j] = f64::max(candidate_b[j], lb[j]);
+        }
+    }
 }
 
 impl<'a, P, E> Optimizer<P> for Eao<'a, E>
@@ -95,34 +177,233 @@ where
         //----------------------------
         let bounds = problem.domain();
 
-        let enzyme_count: usize = self.params.population_size;
-        let active_site_dimension: usize = self.params.problem_dimension;
+        let enzyme_count: usize = self.config.enzyme_count;
+        let active_site_dimension: usize = bounds.dimension();
 
-        let max_iter: usize = self.params.max_iterations;
-        let mut break_process: bool = false;
+        let max_iter: usize = self.config.stopping.max_iterations;
 
-        let ub = self.params.upper_bounds;
-        let lb = self.params.lower_bounds;
+        let ub = &bounds.upper;
+        let lb = &bounds.lower;
+        let ec = self.config.ec;
 
-        let mut reaction_rate: Vec<f64> = vec![0.0; enzyme_count];
+        // let mut reaction_rate: Vec<f64> = vec![0.0; enzyme_count];
 
-        let mut convergence_curve = vec![0.0f64; max_iter];
+        let mut convergence_curve = vec![0.0f64; max_iter + 1];
 
         // random vector of dim length
         let mut rand_vec: Vec<f64> = vec![0.0; active_site_dimension];
 
-        // ----------------------------
+        let mut first_substrate_position: Vec<f64> = vec![0.0; active_site_dimension];
+        let mut second_substrate_position = first_substrate_position.clone();
+        let mut updated_position = first_substrate_position.clone();
 
-        Err(Error::ThreadPool {
-            message: "Not implemented yet.".into(),
-        })
+        let mut _first_evaluation: f64 = 0.0;
+        let mut _second_evaluation: f64 = 0.0;
+        let mut _updated_fitness: f64 = 0.0;
+        let mut s1 = first_substrate_position.clone();
+        let mut s2 = first_substrate_position.clone();
+        let mut candidate_a = first_substrate_position.clone();
+        let mut candidate_b = first_substrate_position.clone();
+
+        let mut _candidate_a_fitness: f64 = 0.0;
+        let mut _candidate_b_fitness: f64 = 0.0;
+
+        // =============================================================
+        let (mut rng, _seed) = utils::make_rng(None);
+
+        let mut substrate_pool = real_uniform(enzyme_count, &bounds, &mut rng); // self.initialize(self.params, InitializationMode::RealUniform);
+
+        // ______________ fitness evaluation ___________________________
+        //Evaluation of search agents
+        // =============================================================
+        let mut reaction_rate = self.evaluator.evaluate(problem, &substrate_pool);
+
+        // check fitness is nan
+        if let Some(candidate) = first_nan(&reaction_rate) {
+            return Err(Error::NonFiniteFitness {
+                iteration: 0,
+                candidate,
+                genome: substrate_pool[candidate].clone(),
+            });
+        }
+        // ----------------------------
+        // [OptimalCatalysis, idx] = min(ReactionRate);
+
+        let best_idx: usize = reaction_rate
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| a.total_cmp(b))
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+
+        // best fitness so-far
+        let mut optimal_catalysis = reaction_rate[best_idx];
+
+        // the best solution
+        let mut best_substrate = substrate_pool[best_idx].clone();
+
+        // Callback after init.
+        if let Some(cb) = self.callback.as_mut() {
+            let info = Progress {
+                iteration: 0,
+                evaluations: 1,
+                best_genome: best_substrate.as_slice(),
+                best_fitness: optimal_catalysis,
+            };
+            if cb(&info).is_break() {
+                return Ok(SingleResult {
+                    best_genome: best_substrate,
+                    best_fitness: optimal_catalysis,
+                    evaluations: 1,
+                    iterations: 0,
+                    stop_reason: StopReason::Callback,
+                    history: vec![optimal_catalysis],
+                    elapsed: start.elapsed(),
+                });
+            }
+        }
+        // =============================================================
+
+        let mut done_evaluations: usize;
+        let mut iter: usize = 0;
+
+        // MAIN LOOP
+        let stop_reason = loop {
+            iter += 1;
+            //---------------------------------------------
+
+            done_evaluations = (iter - 1) * enzyme_count;
+
+            let next_batch = (max_iter * enzyme_count) - done_evaluations;
+            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
+
+            if let Some(r) =
+                self.config
+                    .stopping
+                    .check(iter, done_evaluations, next_batch, optimal_catalysis)
+            {
+                break r;
+            }
+            // --------------------------------------------
+
+            let af = f64::sqrt(iter as f64 / max_iter as f64);
+            //-----------------------------------------------
+
+            for i in 0..enzyme_count {
+                // === 1) Update FirstSubstratePosition
+
+                // FirstSubstratePosition = (BestSubstrate - SubstratePool(i,:)) +
+                // rand(1, ActiveSiteDimension).* sin(AF * SubstratePool(i,:));
+                fill_by_random_uniform(&mut rand_vec, &mut rng, 0.0, 1.0);
+
+                for j in 0..active_site_dimension {
+                    first_substrate_position[j] = (best_substrate[j] - substrate_pool[i][j])
+                        + (rand_vec[j] * f64::sin(af * substrate_pool[i][j]));
+                }
+
+                // SPACE BOUND
+                //
+                // FirstSubstratePosition = max(min(FirstSubstratePosition, UB),LB);
+                for j in 0..active_site_dimension {
+                    first_substrate_position[j] = f64::min(first_substrate_position[j], ub[j]);
+                    first_substrate_position[j] = f64::max(first_substrate_position[j], lb[j]);
+                }
+                //  FirstEvaluation = EvaluateCatalysis(FirstSubstratePosition);
+                _first_evaluation = self
+                    .evaluator
+                    .evaluate_one(problem, &first_substrate_position);
+
+                // === 2) Pick two random distinct Substrates
+                let (indx1, indx2) =
+                    Self::pick_two_random_distinct_substrates(active_site_dimension, &mut rng);
+                // S1 = SubstratePool(Substrates(1), :);
+                // S2 = SubstratePool(Substrates(2), :);
+                s1.copy_from_slice(&substrate_pool[indx1]);
+                s2.copy_from_slice(&substrate_pool[indx2]);
+                // ====== 2.1) vector-valued random factors for each dimension
+
+                // println!("(s1, s2) = ({}, {})", s1, s2);
+                Self::do_second_substrate_position(
+                    &mut candidate_a,
+                    &mut candidate_b,
+                    &substrate_pool[i],
+                    &best_substrate,
+                    &s1,
+                    &s2,
+                    af,
+                    active_site_dimension,
+                    ec,
+                    &mut rng,
+                    lb,
+                    ub,
+                );
+
+                _candidate_a_fitness = self.evaluator.evaluate_one(problem, &candidate_a);
+                _candidate_b_fitness = self.evaluator.evaluate_one(problem, &candidate_b);
+
+                if _candidate_a_fitness < _candidate_b_fitness {
+                    second_substrate_position.copy_from_slice(&candidate_a);
+                    _second_evaluation = _candidate_a_fitness;
+                } else {
+                    second_substrate_position.copy_from_slice(&candidate_b);
+                    _second_evaluation = _candidate_b_fitness;
+                }
+
+                //== 3) Compare FirstSubstratePosition vs. SecondSubstratePosition
+                if _first_evaluation < _second_evaluation {
+                    updated_position.copy_from_slice(&first_substrate_position);
+                    _updated_fitness = _first_evaluation;
+                } else {
+                    updated_position.copy_from_slice(&second_substrate_position);
+                    _updated_fitness = _second_evaluation;
+                };
+
+                // == 4) Update SubstratePool & Global Best
+                if _updated_fitness < reaction_rate[i] {
+                    substrate_pool[i].copy_from_slice(&updated_position);
+                    reaction_rate[i] = _updated_fitness;
+
+                    // Copy the best sol:
+                    if _updated_fitness < optimal_catalysis {
+                        optimal_catalysis = _updated_fitness;
+                        best_substrate.copy_from_slice(&updated_position);
+                    }
+                };
+            }
+            //---------------------------------------------------
+            convergence_curve[iter] = optimal_catalysis;
+            //---------- Call the callback -----------------------------
+            if let Some(cb) = self.callback.as_mut() {
+                let info = Progress {
+                    iteration: iter,
+                    evaluations: 0,
+                    best_genome: best_substrate.as_slice(),
+                    best_fitness: optimal_catalysis,
+                };
+                if cb(&info).is_break() {
+                    break StopReason::Callback;
+                }
+            };
+        };
+
+        let result = SingleResult {
+            best_genome: best_substrate,
+            best_fitness: optimal_catalysis,
+            iterations: iter,
+            evaluations: done_evaluations,
+            history: convergence_curve,
+            stop_reason,
+            elapsed: start.elapsed(),
+        };
+
+        Ok(result)
     }
 }
 
 // -----------------------------------------------------------
 #[derive(Clone, Copy, Debug)]
 pub struct EaoConfig {
-    pub population_size: usize,
+    pub enzyme_count: usize,
     pub stopping: Stopping,
 
     /// Enzyme Concentration EC. The default value = 0.1
@@ -132,9 +413,25 @@ pub struct EaoConfig {
     pub boundary: BoundaryHandling,
 }
 
+impl EaoConfig {
+    pub fn new(
+        enzyme_count: usize,
+        stopping: Stopping,
+        ec: f64,
+        boundary: BoundaryHandling,
+    ) -> Self {
+        Self {
+            enzyme_count,
+            stopping,
+            ec,
+            boundary,
+        }
+    }
+}
+
 impl AlgorithmConfig for EaoConfig {
     fn population_size(&self) -> usize {
-        self.population_size
+        self.enzyme_count
     }
 
     fn stopping(&self) -> &Stopping {
@@ -143,10 +440,10 @@ impl AlgorithmConfig for EaoConfig {
 
     /// Report specific issues for PsoConfig.
     fn check(&self, issues: &mut Vec<Issue>) {
-        if self.population_size == 0 {
+        if self.enzyme_count == 0 {
             issues.push(Issue::new(
                 "population size",
-                self.population_size,
+                self.enzyme_count,
                 "an integer >= 1",
             ));
         }

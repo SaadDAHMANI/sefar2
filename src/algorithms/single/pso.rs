@@ -145,7 +145,6 @@ where
         let mut pbest_x = real_uniform(nop, &bounds, &mut rng);
 
         // Callback after init.
-
         if let Some(cb) = self.callback.as_mut() {
             let info = Progress {
                 iteration: 0,
@@ -185,7 +184,7 @@ where
 
         let stop_reason = loop {
             iter += 1;
-
+            //----------------------------------------------------
             done_evaluations = (iter - 1) * nop;
 
             let next_batch = (max_iter * nop) - done_evaluations;
@@ -198,7 +197,7 @@ where
             {
                 break r;
             }
-
+            //------------------------------------------------------------
             //Objective function computation
             // Evaluate search agent using objective function
             let fitness_particles = self.evaluator.evaluate(problem, &particles);

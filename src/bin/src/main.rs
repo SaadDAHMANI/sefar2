@@ -6,12 +6,46 @@ use sefar2::prelude::*;
 
 fn main() {
     println!("Hello, Sefar2!");
-    gsk_sphere_sequential_test1();
+    //     gsk_sphere_sequential_test1();
+    eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
     // pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
     // let _ = pso_sphere_parallel_test1();
     // pso_sphere_parallel_print_every();
+}
+
+#[allow(dead_code)]
+fn eao_sphere_sequential_test1() {
+    eprintln!("--> Sphere - EAO - Sequential.");
+
+    let stopping = Stopping::new(100, None, None);
+    let enzyme_count = 30;
+    let ec = 0.1;
+
+    let config = EaoConfig::new(enzyme_count, stopping, ec, BoundaryHandling::Clamp);
+
+    let mut problem = Sphere::new(10);
+
+    let mut algox = Eao::new(config, Sequential).with_callback(|p| {
+        if p.best_fitness > 1e-15 {
+            eprintln!(
+                "Eao -- iter: {}; best-fit: {:?}.",
+                p.iteration, p.best_fitness
+            );
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
+    });
+
+    match algox.optimize(&mut problem) {
+        Ok(output) => println!(
+            "Eao -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}, TIME :{:?}",
+            output.best_fitness, output.best_genome, output.evaluations, output.elapsed
+        ),
+        Err(eror) => println!("Gsk exit with error : {}", eror),
+    };
 }
 
 #[allow(dead_code)]
