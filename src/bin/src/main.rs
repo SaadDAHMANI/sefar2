@@ -118,7 +118,17 @@ fn gsk_cec11_f1_sequential_test1() {
 
     let mut problem = Cec11F1::new(); // SumAbsFunction::new(10);
     //
-    let mut algox = Gsk::new(config, Sequential).with_callback(print_simple());
+    let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
+        if p.best_fitness > 1e-7 {
+            eprintln!(
+                "Gsk -- iter: {}; best-fit: {:?}.",
+                p.iteration, p.best_fitness
+            );
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
+    });
 
     match algox.optimize(&mut problem) {
         Ok(output) => println!(
