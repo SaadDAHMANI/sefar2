@@ -109,7 +109,7 @@ fn gsk_cec11_f1_sequential_test1() {
     let config = GskConfig::new(
         population_size,
         stopping,
-        BoundaryHandling::Reflect,
+        BoundaryHandling::RandomReinit,
         partition_size_p,
         kf,
         kr,
