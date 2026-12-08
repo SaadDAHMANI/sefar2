@@ -5,6 +5,7 @@ pub enum BoundaryHandling {
     Clamp,
     Reflect,
     RandomReinit,
+    AlgoCustom,
 }
 
 impl BoundaryHandling {
@@ -34,6 +35,7 @@ impl BoundaryHandling {
                     lo
                 };
             }
+            BoundaryHandling::AlgoCustom => (),
         }
         true
     }

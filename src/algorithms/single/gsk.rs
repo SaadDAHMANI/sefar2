@@ -355,18 +355,18 @@ problem_size : usize,
         mask
     }
     
-  fn bound_constraint(&self, vi: &mut [Vec<f64>], _pop: &[Vec<f64>], np: usize, bounds :&Bounds, _rng: &mut AlgoRng) {
+  fn bound_constraint(&self, vi: &mut [Vec<f64>], _pop: &[Vec<f64>], np: usize, bounds :&Bounds, rng: &mut AlgoRng) {
 
-        //let np = self.params.get_population_size(); // Population size
-        let d = bounds.dimension();
+
+let d = bounds.dimension();
         let lb = &bounds.lower;
         let ub = &bounds.upper;
 
-        // Check the lower bound
-        for i in 0..np {
-            for j in 0..d {
-                // let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);
-                
+
+        match self.config.boundary{
+            BoundaryHandling::AlgoCustom =>{
+                 for i in 0..np {
+                 for j in 0..d {              
                 if vi[i][j] < lb[j] {
                     vi[i][j] = (_pop[i][j] + lb[j]) / 2.0;
                 }
@@ -374,13 +374,32 @@ problem_size : usize,
         }
         // Check the upper bound
         for i in 0..np {
-            for j in 0..d {
-
-                // let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);
-                
+            for j in 0..d {                
                 if vi[i][j] > ub[j] {
                     vi[i][j] = (_pop[i][j] + ub[j]) / 2.0;
                 }
+            }
+        }
+   }
+            _=> {
+                
+
+        // Check the lower bound
+        for i in 0..np {
+            for j in 0..d {
+
+ if vi[i][j] < lb[j] {
+                 let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);}
+         }
+        }
+ // Check the upper bound
+        for i in 0..np {
+            for j in 0..d {
+
+ if vi[i][j] > ub[j] {
+                 let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);}
+                            }
+        }
             }
         }
     }
@@ -498,7 +517,7 @@ where
      let kf = self.config.kf; //Knowledge Factor.
      let kr = self.config.kr; //Knowledge Ratio.
      let k = self.config.k; //Knowledge rate.
-    let mut g: usize = 0;
+     let mut g: usize = 0;
     let mut d_gained_shared_junior = vec![0.0f64; pop_size];
     let mut d_gained_shared_senior = vec![0.0f64; pop_size];
     let problem_size_f64: f64 = problem_size as f64;
@@ -539,6 +558,7 @@ where
                             //------------------------------------------------------------
                             // PSEUDO-CODE FOR JUNIOR GAINING SHARING KNOWLEDGE PHASE:
                                 // Gained_Shared_Junior=zeros(pop_size, problem_size);
+                            
                                 self.update_gained_shared_junior(
                                     &mut gained_shared_junior,
                                     &pop,
