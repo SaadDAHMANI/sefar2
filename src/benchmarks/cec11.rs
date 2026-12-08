@@ -3,7 +3,7 @@
 use crate::core::problem::{Bounds, Problem};
 
 /// F1 (CEC 2011)
-///
+/// x* = [1, 5, -1.5, 4.8, 2, 4.9], with f(x*) = 0
 #[derive(Clone)]
 pub struct Cec11F1 {}
 

@@ -1,5 +1,6 @@
 use std::ops::ControlFlow;
 
+use sefar2::benchmarks::cec11::Cec11F1;
 use sefar2::benchmarks::real::{Sphere, SumAbsFunction};
 
 use sefar2::prelude::Parallel;
@@ -8,7 +9,7 @@ use sefar2::prelude::*;
 fn main() {
     println!("Hello, Sefar2!");
     //    gsk_sphere_sequential_test1();
-    gsk_f1_sequential_test1();
+    gsk_cec11_f1_sequential_test1();
     //  eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
     // pso_sphere_sequential_print_simple_test();
@@ -95,8 +96,8 @@ fn gsk_sphere_sequential_test1() {
 }
 
 #[allow(dead_code)]
-fn gsk_f1_sequential_test1() {
-    eprintln!("--> F1 - GSK - Sequential.");
+fn gsk_cec11_f1_sequential_test1() {
+    eprintln!("--> F1 (CEC 2011) - GSK - Sequential.");
 
     let stopping = Stopping::new(400, None, None);
     let population_size = 50;
@@ -115,7 +116,7 @@ fn gsk_f1_sequential_test1() {
         k,
     );
 
-    let mut problem = F1::new(10); // SumAbsFunction::new(10);
+    let mut problem = Cec11F1::new(); // SumAbsFunction::new(10);
     //
     let mut algox = Gsk::new(config, Sequential).with_callback(print_simple());
 

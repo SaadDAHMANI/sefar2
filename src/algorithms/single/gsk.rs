@@ -959,13 +959,15 @@ mod gsk_test {
     }
     
 
-    /*
+/*    
             #[test]
             fn gsk_update_gained_shared_junior_test_1() {
-                let settings: GSKparams = GSKparams::default();
-
-                let mut fo = SumAbsFunction {};
-                let gsk: GSK<SumAbsFunction> = GSK::new(&settings, &mut fo);
+                let settings: GskConfig = GskConfig{population_size : 12, ..Default::default() };
+                
+                let dim = 3usize;
+                            
+                let mut fo = crate::benchmarks::real::SumAbsFunction::new(dim);
+                let gsk = Gsk::new(settings, Sequential);
 
                 let ind_best: Vec<usize> = vec![8, 2, 0, 11, 9, 4, 3, 6, 5, 7, 1, 10];
 
@@ -973,85 +975,40 @@ mod gsk_test {
 
                 //let ans_r2: Vec<usize> = vec![8, 3, 11, 11, 6, 8, 10, 9, 7, 4, 1, 2];
 
+                let mut rng = crate::utils::make_rng(None).0;
+
                 let (_rg1, _rg2, _rg3) =
-                    gsk.gained_shared_junior_r1r2r3(&ind_best, settings.population_size);
+                    gsk.gained_shared_junior_r1r2r3(&ind_best, settings.population_size, &mut rng);
                 //let rg1 : Vec<usize> = vec![]
                 let _rg3: Vec<usize> = vec![9, 3, 9, 7, 7, 0, 11, 0, 3, 8, 5, 4];
 
-                let g1: Genome = Genome {
-                    id: 1,
-                    genes: vec![-2.7754, 3.7144, -3.2501],
-                    fitness: None,
-                };
-                let g2: Genome = Genome {
-                    id: 2,
-                    genes: vec![-4.0784, 6.5339, 8.2745],
-                    fitness: None,
-                };
-                let g3: Genome = Genome {
-                    id: 3,
-                    genes: vec![-5.3083, 2.0748, -1.5022],
-                    fitness: None,
-                };
-                let g4: Genome = Genome {
-                    id: 4,
-                    genes: vec![5.1778, -1.5360, 8.6996],
-                    fitness: None,
-                };
-                let g5: Genome = Genome {
-                    id: 5,
-                    genes: vec![-3.2613, -8.8368, -0.6691],
-                    fitness: None,
-                };
-                let g6: Genome = Genome {
-                    id: 6,
-                    genes: vec![-6.7042, -7.6470, 3.2823],
-                    fitness: None,
-                };
+                let g1 = vec![-2.7754, 3.7144, -3.2501];
+                let g2 = vec![-4.0784, 6.5339, 8.2745];
+                
+                let g3 =  vec![-5.3083, 2.0748, -1.5022];
+                let g4= vec![5.1778, -1.5360, 8.6996];
 
-                let g7: Genome = Genome {
-                    id: 7,
-                    genes: vec![-4.3057, 4.6932, -7.0230],
-                    fitness: None,
-                };
-                let g8: Genome = Genome {
-                    id: 8,
-                    genes: vec![-0.8740, 9.1076, -7.8404],
-                    fitness: None,
-                };
-                let g9: Genome = Genome {
-                    id: 9,
-                    genes: vec![-6.1135, 1.1412, -0.2510],
-                    fitness: None,
-                };
+                let g5 =vec![-3.2613, -8.8368, -0.6691];
+                let g6 =  vec![-6.7042, -7.6470, 3.2823];
 
-                let g10: Genome = Genome {
-                    id: 10,
-                    genes: vec![0.8960, 7.1767, 2.7477],
-                    fitness: None,
-                };
-                let g11: Genome = Genome {
-                    id: 11,
-                    genes: vec![-4.6326, -9.1553, -5.7893],
-                    fitness: None,
-                };
-                let g12: Genome = Genome {
-                    id: 12,
-                    genes: vec![-4.1194, 1.3157, 5.3672],
-                    fitness: None,
-                };
+                let g7= vec![-4.3057, 4.6932, -7.0230];
+                let g8 = vec![-0.8740, 9.1076, -7.8404];
+                
+                let g9 = vec![-6.1135, 1.1412, -0.2510];
+                
+                let g10 = vec![0.8960, 7.1767, 2.7477];
+                
+                let g11 =  vec![-4.6326, -9.1553, -5.7893];
+                
+                let g12 = vec![-4.1194, 1.3157, 5.3672];
 
-                let mut pop: Vec<Genome> = vec![g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12];
-                let mut fitness: Vec<f64> = vec![0.0; settings.population_size];
-                for i in 0..settings.population_size {
-                    fitness[i] = gsk.problem.objectivefunction(&mut pop[i].genes);
-                    //pop[i].fitness = Some(fitness[i]);
-                }
+                let  pop = vec![g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12];
+                let  fitness =  gsk.evaluator.evaluate(&mut fo, &pop);
 
                 assert_eq!(fitness[11], 10.8023);
 
                 let mut gained_shared_junior =
-                    vec![vec![0.0f64; settings.problem_dimension]; settings.population_size];
+                    vec![vec![0.0f64; dim]; settings.population_size];
                 let kf: f64 = 0.5;
 
                 gsk.update_gained_shared_junior(
@@ -1060,7 +1017,7 @@ mod gsk_test {
                     &fitness,
                     &ind_best,
                     kf,
-                    settings.get_population_size(),
+                    12,&mut rng, dim,
                 );
 
                 let ans0: Vec<f64> = vec![-5.205550000000001, 2.3628, -9.6837];
