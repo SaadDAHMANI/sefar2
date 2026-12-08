@@ -39,8 +39,8 @@ impl SumAbsFunction {
     }
 }
 impl Problem for SumAbsFunction {
-    type Genome = Vec<f32>;
-    type Fitness = f32;
+    type Genome = Vec<f64>;
+    type Fitness = f64;
     type Domain = Bounds;
 
     fn domain(&self) -> Bounds {

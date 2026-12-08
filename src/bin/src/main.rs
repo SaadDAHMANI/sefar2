@@ -1,13 +1,13 @@
 use std::ops::ControlFlow;
 
-use sefar2::benchmarks::real::Sphere;
+use sefar2::benchmarks::real::{Sphere, SumAbsFunction};
 use sefar2::prelude::Parallel;
 use sefar2::prelude::*;
 
 fn main() {
     println!("Hello, Sefar2!");
-    //     gsk_sphere_sequential_test1();
-    eao_sphere_sequential_test1();
+    gsk_sphere_sequential_test1();
+    //  eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
     // pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
@@ -25,10 +25,10 @@ fn eao_sphere_sequential_test1() {
 
     let config = EaoConfig::new(enzyme_count, stopping, ec, BoundaryHandling::Clamp);
 
-    let mut problem = Sphere::new(10);
+    let mut problem = SumAbsFunction::new(10); // Sphere::new(10);
 
     let mut algox = Eao::new(config, Sequential).with_callback(|p| {
-        if p.best_fitness > 1e-15 {
+        if p.best_fitness > 1e-20 {
             eprintln!(
                 "Eao -- iter: {}; best-fit: {:?}.",
                 p.iteration, p.best_fitness
@@ -53,24 +53,24 @@ fn gsk_sphere_sequential_test1() {
     eprintln!("--> Sphere - GSK - Sequential.");
 
     let stopping = Stopping::new(100, None, None);
-    let population_size = 60;
-    let partition_size_p = 0.15;
+    let population_size = 50;
+    let partition_size_p = 0.10;
     let kf = 0.5;
     let kr = 0.9;
-    let k = 10.0;
+    let k = 15.0;
 
     let config = GskConfig::new(
         population_size,
         stopping,
-        BoundaryHandling::Clamp,
+        BoundaryHandling::Reflect,
         partition_size_p,
         kf,
         kr,
         k,
     );
 
-    let mut problem = Sphere::new(10);
-
+    let mut problem = Sphere::new(10); // SumAbsFunction::new(10);
+    //
     let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
         if p.best_fitness > 1e-15 {
             eprintln!(

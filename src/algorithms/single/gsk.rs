@@ -355,7 +355,7 @@ problem_size : usize,
         mask
     }
     
-  fn bound_constraint(&self, vi: &mut [Vec<f64>], pop: &[Vec<f64>], np: usize, bounds :&Bounds) {
+  fn bound_constraint(&self, vi: &mut [Vec<f64>], _pop: &[Vec<f64>], np: usize, bounds :&Bounds, rng: &mut AlgoRng) {
 
         //let np = self.params.get_population_size(); // Population size
         let d = bounds.dimension();
@@ -365,17 +365,22 @@ problem_size : usize,
         // Check the lower bound
         for i in 0..np {
             for j in 0..d {
+                let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);
+                /*
                 if vi[i][j] < lb[j] {
                     vi[i][j] = (pop[i][j] + lb[j]) / 2.0;
-                }
+                }*/
             }
         }
         // Check the upper bound
         for i in 0..np {
             for j in 0..d {
+
+                let _ = self.config.boundary.apply(&mut vi[i][j], lb[j], ub[j], rng);
+                /*
                 if vi[i][j] > ub[j] {
                     vi[i][j] = (pop[i][j] + ub[j]) / 2.0;
-                }
+                }*/
             }
         }
     }
@@ -556,8 +561,8 @@ where
                                 )?;
 
                                 // check the lower and the upper bound.
-                                 self.bound_constraint(&mut gained_shared_junior, &pop, pop_size,&bounds);
-                                 self.bound_constraint(&mut gained_shared_senior, &pop, pop_size, &bounds);                             
+                                 self.bound_constraint(&mut gained_shared_junior, &pop, pop_size,&bounds, &mut rng);
+                                 self.bound_constraint(&mut gained_shared_senior, &pop, pop_size, &bounds, &mut rng);                             
 // --------------------------------------------------------------
                                 let d_gained_shared_junior_mask = self
                                 .generate_d_gained_shared_junior_mask(
@@ -628,7 +633,7 @@ where
                                     }
                                 }
                             }
-                            
+                          
                              // Objective function evaluation for childrens
                            //  self.evaluate_solutions(&mut ui, &mut children_fitness);
                            let children_fitness = self.evaluator.evaluate(problem, &ui);
