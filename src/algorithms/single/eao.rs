@@ -259,6 +259,7 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![optimal_catalysis],
                     elapsed: start.elapsed(),
+                    evaluation_mode: self.evaluator.mode(),
                 });
             }
         }
@@ -394,6 +395,7 @@ where
             history: convergence_curve,
             stop_reason,
             elapsed: start.elapsed(),
+            evaluation_mode: self.evaluator.mode(),
         };
 
         Ok(result)

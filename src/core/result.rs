@@ -1,7 +1,7 @@
+use super::evaluator::EvaluationMode;
 use super::problem::Objectives;
 use super::stopping::StopReason;
 use std::time::Duration;
-
 ///
 /// Optimization result of single objective.
 ///
@@ -13,6 +13,7 @@ pub struct SingleResult<G> {
     pub history: Vec<f64>,
     pub stop_reason: StopReason,
     pub elapsed: Duration,
+    pub evaluation_mode: EvaluationMode,
 }
 
 ///

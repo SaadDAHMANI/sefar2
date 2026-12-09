@@ -161,6 +161,7 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![gbest_x_fit],
                     elapsed: start.elapsed(),
+                    evaluation_mode: self.evaluator.mode(),
                 });
             }
         }
@@ -287,6 +288,7 @@ where
             history: cgcurve,
             stop_reason,
             elapsed: start.elapsed(),
+            evaluation_mode: self.evaluator.mode(),
         };
 
         Ok(result)

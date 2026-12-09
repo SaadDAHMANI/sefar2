@@ -507,6 +507,7 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![bsf_fit_var],
                     elapsed: start.elapsed(),
+                    evaluation_mode: self.evaluator.mode(),
                 });
             }
         }
@@ -721,6 +722,7 @@ where
             history: run_funcvals,
             stop_reason,
             elapsed: start.elapsed(),
+                    evaluation_mode: self.evaluator.mode(),
         };
 
         Ok(result)

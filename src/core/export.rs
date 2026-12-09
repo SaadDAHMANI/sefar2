@@ -40,6 +40,7 @@ impl SingleResult<Vec<f64>> {
         writeln!(w, "evaluations  : {}", self.evaluations)?;
         writeln!(w, "stop reason  : {:?}", self.stop_reason)?;
         writeln!(w, "elapsed (s)  : {:.6}", self.elapsed.as_secs_f64())?;
+        writeln!(w, "Eval. mode   : {}", self.evaluation_mode)?;
         writeln!(w, "best genome  :")?;
         for (j, x) in self.best_genome.iter().enumerate() {
             writeln!(w, "  x[{j}] = {x}")?;

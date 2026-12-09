@@ -4,6 +4,7 @@ use super::error::Error;
 use super::problem::Problem;
 use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
+use std::fmt::Display;
 use std::sync::{Mutex, OnceLock};
 // ------------------------------------------------------------------------------------------
 /// Evaluate Genomes using objective function.
@@ -15,6 +16,8 @@ pub trait Evaluator<P: Problem> {
     fn evaluate_one(&self, problem: &mut P, genome: &P::Genome) -> P::Fitness {
         problem.evaluate(genome)
     }
+
+    fn mode(&self) -> EvaluationMode;
 }
 
 ///
@@ -27,6 +30,10 @@ impl<P: Problem> Evaluator<P> for Sequential {
     fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
         // No clone: the problem is mutated in place.
         pop.iter().map(|g| problem.evaluate(g)).collect()
+    }
+
+    fn mode(&self) -> EvaluationMode {
+        EvaluationMode::Sequential
     }
 }
 
@@ -112,5 +119,22 @@ where
                 .collect()
         })
     }
+    fn mode(&self) -> EvaluationMode {
+        EvaluationMode::Parallel(self.threads())
+    }
 }
 // ------------------------------------------------------------------------------------------
+#[derive(Debug, Clone, Copy)]
+pub enum EvaluationMode {
+    Sequential,
+    Parallel(usize),
+}
+
+impl Display for EvaluationMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Sequential => write!(f, "Sequential"),
+            Self::Parallel(threads) => write!(f, "Parallel ({} threads)", threads),
+        }
+    }
+}
