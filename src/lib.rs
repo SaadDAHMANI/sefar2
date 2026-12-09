@@ -9,7 +9,7 @@ pub mod prelude {
     pub use crate::algorithms::eao::{Eao, EaoConfig};
     pub use crate::algorithms::gsk::{Gsk, GskConfig};
     pub use crate::algorithms::pso::{Pso, PsoConfig};
-
+    //----------------------------------------------------
     pub use crate::core::callback::{Callback, Progress};
     pub use crate::core::config::AlgorithmConfig;
     pub use crate::core::error::{Error, Issue};
@@ -19,4 +19,5 @@ pub mod prelude {
     pub use crate::core::result::SingleResult;
     pub use crate::core::stopping::{StopReason, Stopping};
     pub use crate::operators::boundary::BoundaryHandling;
+    //----------------------------------------------------
 }
