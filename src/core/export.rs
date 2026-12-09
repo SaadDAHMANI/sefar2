@@ -71,7 +71,7 @@ impl SingleResult<Vec<f64>> {
             "run,best_fitness,iterations,evaluations,elapsed_s,stop_reason"
         ) {
             return Err(Error::Io {
-                path: "export destination".into(),
+                path: "export path".into(),
                 message: format!(
                     "can not write to destination because of : {}",
                     io_err.to_string()
@@ -90,7 +90,7 @@ impl SingleResult<Vec<f64>> {
                 r.stop_reason
             ) {
                 return Err(Error::Io {
-                    path: "export destination".into(),
+                    path: "export path".into(),
                     message: format!(
                         "can not write to destination because of : {}",
                         io_err.to_string()
