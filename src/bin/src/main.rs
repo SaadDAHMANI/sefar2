@@ -130,12 +130,10 @@ fn gsk_cec11_f1_sequential_test1() {
         }
     });
 
-    match algox.optimize(&mut problem) {
-        Ok(output) => println!(
-            "Gsk -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}, TIME :{:?}",
-            output.best_fitness, output.best_genome, output.evaluations, output.elapsed
-        ),
-        Err(eror) => println!("Gsk exit with error : {}", eror),
+    if let Ok(res) = algox.optimize(&mut problem) {
+        eprintln!("Summary:");
+        res.write_summary_txt(std::io::stdout())
+            .expect("Cannot dispaly optimization summary!");
     };
 }
 
