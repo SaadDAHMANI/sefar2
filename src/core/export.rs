@@ -61,4 +61,23 @@ impl SingleResult<Vec<f64>> {
         self.write_summary_txt(BufWriter::new(f))
             .map_err(|e| io_err(p, e))
     }
+
+    pub fn write_runs_csv<W: Write>(runs: &[SingleResult<Vec<f64>>], mut w: W) -> io::Result<()> {
+        writeln!(
+            w,
+            "run,best_fitness,iterations,evaluations,elapsed_s,stop_reason"
+        )?;
+        for (i, r) in runs.iter().enumerate() {
+            writeln!(
+                w,
+                "{i},{},{},{},{:.6},{:?}",
+                r.best_fitness,
+                r.iterations,
+                r.evaluations,
+                r.elapsed.as_secs_f64(),
+                r.stop_reason
+            )?;
+        }
+        w.flush()
+    }
 }
