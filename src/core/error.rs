@@ -84,6 +84,9 @@ pub enum Error {
     /// The Rayon thread pool could not be created.
     #[error("thread pool error: {message}")]
     ThreadPool { message: String },
+
+    #[error("i/o error on `{path}`: {message}")]
+    Io { path: String, message: String },
 }
 
 impl Error {
@@ -108,6 +111,7 @@ impl Error {
             Error::InvalidProblem { .. } => "invalid_problem",
             Error::NonFiniteFitness { .. } => "non_finite_fitness",
             Error::ThreadPool { .. } => "thread_pool",
+            Error::Io { .. } => "io",
         }
     }
 
@@ -117,6 +121,7 @@ impl Error {
             Error::InvalidProblem { .. } => ErrorKind::Problem,
             Error::NonFiniteFitness { .. } => ErrorKind::Runtime,
             Error::ThreadPool { .. } => ErrorKind::Environment,
+            Error::Io { .. } => ErrorKind::Environment,
         }
     }
 
@@ -138,6 +143,9 @@ impl Error {
                 "The objective returned NaN. Guard against 0/0, sqrt or ln of negatives, and inf - inf. Return a large finite value or f64::INFINITY for infeasible points instead."
             }
             Error::ThreadPool { .. } => "Reduce the thread count or use the Sequential evaluator.",
+            Error::Io { .. } => {
+                "Check that the path exists, is writable, and the disk is not full."
+            }
         }
     }
 
