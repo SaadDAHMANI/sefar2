@@ -62,13 +62,25 @@ impl SingleResult<Vec<f64>> {
             .map_err(|e| io_err(p, e))
     }
 
-    pub fn write_runs_csv<W: Write>(runs: &[SingleResult<Vec<f64>>], mut w: W) -> io::Result<()> {
-        writeln!(
+    pub fn write_runs_csv<W: Write>(
+        runs: &[SingleResult<Vec<f64>>],
+        mut w: W,
+    ) -> Result<(), Error> {
+        if let Err(io_err) = writeln!(
             w,
             "run,best_fitness,iterations,evaluations,elapsed_s,stop_reason"
-        )?;
+        ) {
+            return Err(Error::Io {
+                path: "export destination".into(),
+                message: format!(
+                    "can not write to destination because of : {}",
+                    io_err.to_string()
+                ),
+            });
+        }
+
         for (i, r) in runs.iter().enumerate() {
-            writeln!(
+            if let Err(io_err) = writeln!(
                 w,
                 "{i},{},{},{},{:.6},{:?}",
                 r.best_fitness,
@@ -76,8 +88,23 @@ impl SingleResult<Vec<f64>> {
                 r.evaluations,
                 r.elapsed.as_secs_f64(),
                 r.stop_reason
-            )?;
+            ) {
+                return Err(Error::Io {
+                    path: "export destination".into(),
+                    message: format!(
+                        "can not write to destination because of : {}",
+                        io_err.to_string()
+                    ),
+                });
+            }
         }
-        w.flush()
+
+        match w.flush() {
+            Ok(()) => Ok(()),
+            Err(io_err) => Err(Error::Io {
+                path: "export path".into(),
+                message: format!("can not export data because of : {}", io_err.to_string()),
+            }),
+        }
     }
 }
