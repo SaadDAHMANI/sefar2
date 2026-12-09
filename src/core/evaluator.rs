@@ -47,15 +47,15 @@ impl<P> Parallel<P> {
                 issues: vec![Issue::new("threads", threads, "an integer >= 1")],
             });
         }
-
-        let num_threads = threads.max(1).min(
-            std::thread::available_parallelism()
-                .map(|n| n.get())
-                .unwrap_or(1),
-        );
-
+        /*
+                let num_threads = threads.max(1).min(
+                    std::thread::available_parallelism()
+                        .map(|n| n.get())
+                        .unwrap_or(1),
+                );
+        */
         let pool = ThreadPoolBuilder::new()
-            .num_threads(num_threads)
+            .num_threads(threads)
             .build()
             .map_err(|e| Error::ThreadPool {
                 message: e.to_string(),
@@ -88,6 +88,11 @@ where
     P::Genome: Sync,
     P::Fitness: Send,
 {
+    /// Evaluates the batch in parallel, with one problem copy per worker thread.
+    /// The copies are cloned from `problem` on the first call and reused on every
+    /// later call (call `reset` to clone again). A worker only uses the copy at its
+    /// own thread index, so the result never depends on which thread evaluates a
+    /// candidate, provided `evaluate` does not depend on state left by earlier calls.
     fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
         let copies = self.copies.get_or_init(|| {
             (0..self.threads())
