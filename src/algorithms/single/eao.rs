@@ -219,6 +219,8 @@ where
         // =============================================================
         let mut reaction_rate = self.evaluator.evaluate(problem, &substrate_pool);
 
+        let mut done_evaluations: usize = enzyme_count;
+
         // check fitness is nan
         if let Some(candidate) = first_nan(&reaction_rate) {
             return Err(Error::NonFiniteFitness {
@@ -267,20 +269,12 @@ where
             }
         }
         // =============================================================
-
-        let mut done_evaluations: usize;
         let mut iter: usize = 0;
 
         // MAIN LOOP
         let stop_reason = loop {
             iter += 1;
-            //---------------------------------------------
-
-            done_evaluations = (iter - 1) * enzyme_count;
-
-            // let next_batch = (max_iter * enzyme_count) - done_evaluations;
-            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
-
+            //-----------------------------------------
             if let Some(r) = self
                 .config
                 .stopping
@@ -316,6 +310,15 @@ where
                 _first_evaluation = self
                     .evaluator
                     .evaluate_one(problem, &first_substrate_position);
+                done_evaluations += 1;
+
+                if _first_evaluation.is_nan() {
+                    return Err(Error::NonFiniteFitness {
+                        iteration: iter,
+                        candidate: 1,
+                        genome: first_substrate_position,
+                    });
+                }
 
                 // === 2) Pick two random distinct Substrates
                 let (indx1, indx2) =
@@ -343,7 +346,25 @@ where
                 );
 
                 _candidate_a_fitness = self.evaluator.evaluate_one(problem, &candidate_a);
+                if _candidate_a_fitness.is_nan() {
+                    return Err(Error::NonFiniteFitness {
+                        iteration: iter,
+                        candidate: 2,
+                        genome: candidate_a,
+                    });
+                };
+
                 _candidate_b_fitness = self.evaluator.evaluate_one(problem, &candidate_b);
+
+                if _candidate_b_fitness.is_nan() {
+                    return Err(Error::NonFiniteFitness {
+                        iteration: iter,
+                        candidate: 3,
+                        genome: candidate_b,
+                    });
+                }
+
+                done_evaluations += 2;
 
                 if _candidate_a_fitness < _candidate_b_fitness {
                     second_substrate_position.copy_from_slice(&candidate_a);
