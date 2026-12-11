@@ -249,7 +249,7 @@ where
         if let Some(cb) = self.callback.as_mut() {
             let info = Progress {
                 iteration: 0,
-                evaluations: 1,
+                evaluations: done_evaluations,
                 best_genome: best_substrate.as_slice(),
                 best_fitness: optimal_catalysis,
             };
@@ -257,7 +257,7 @@ where
                 return Ok(SingleResult {
                     best_genome: best_substrate,
                     best_fitness: optimal_catalysis,
-                    evaluations: 1,
+                    evaluations: done_evaluations,
                     iterations: 0,
                     stop_reason: StopReason::Callback,
                     history: vec![optimal_catalysis],
@@ -401,7 +401,7 @@ where
             if let Some(cb) = self.callback.as_mut() {
                 let info = Progress {
                     iteration: iter,
-                    evaluations: 0,
+                    evaluations: done_evaluations,
                     best_genome: best_substrate.as_slice(),
                     best_fitness: optimal_catalysis,
                 };

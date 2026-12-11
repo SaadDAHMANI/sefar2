@@ -9,10 +9,10 @@ use sefar2::prelude::*;
 fn main() {
     println!("Hello, Sefar2!");
     //    gsk_sphere_sequential_test1();
-    gsk_cec11_f1_sequential_test1();
+    //  gsk_cec11_f1_sequential_test1();
     eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
-    pso_sphere_sequential_print_simple_test();
+    // pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
     // let _ = pso_sphere_parallel_test1();
     // pso_sphere_parallel_print_every();
@@ -22,7 +22,7 @@ fn main() {
 fn eao_sphere_sequential_test1() {
     eprintln!("--> Sphere - EAO - Sequential.");
 
-    let stopping = Stopping::new(100, Some(2000), None);
+    let stopping = Stopping::new(10, Some(3012), None);
     let enzyme_count = 30;
     let ec = 0.1;
 
@@ -163,7 +163,7 @@ fn pso_sphere_sequential_test1() {
 
     if let Ok(output) = algox.optimize(&mut problem) {
         println!(
-            "Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
+            "Pso -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
             output.best_fitness, output.best_genome, output.evaluations
         );
     }
@@ -187,7 +187,7 @@ fn pso_sphere_sequential_print_simple_test() {
 
     if let Ok(output) = algox.optimize(&mut problem) {
         println!(
-            "Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
+            "Pso -- Final best-fit: {:?}, Final best.sol: {:?}, Fobj.evaluations: {}",
             output.best_fitness, output.best_genome, output.evaluations
         );
     }
