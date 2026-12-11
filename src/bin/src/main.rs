@@ -10,7 +10,7 @@ fn main() {
     println!("Hello, Sefar2!");
     //    gsk_sphere_sequential_test1();
     gsk_cec11_f1_sequential_test1();
-    //  eao_sphere_sequential_test1();
+    eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
     pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
@@ -22,7 +22,7 @@ fn main() {
 fn eao_sphere_sequential_test1() {
     eprintln!("--> Sphere - EAO - Sequential.");
 
-    let stopping = Stopping::new(100, None, None);
+    let stopping = Stopping::new(100, Some(2000), None);
     let enzyme_count = 30;
     let ec = 0.1;
 
@@ -33,8 +33,8 @@ fn eao_sphere_sequential_test1() {
     let mut algox = Eao::new(config, Sequential).with_callback(|p| {
         if p.best_fitness > 1e-20 {
             eprintln!(
-                "Eao -- iter: {}; best-fit: {:?}.",
-                p.iteration, p.best_fitness
+                "Eao -- iter: {}; best-fit: {:?}. Eval. {}",
+                p.iteration, p.best_fitness, p.evaluations
             );
             ControlFlow::Continue(())
         } else {
