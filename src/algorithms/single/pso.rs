@@ -1,5 +1,6 @@
 // Real-coded PSO, single objective only
 
+use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::time::Instant;
 
@@ -162,6 +163,8 @@ where
                     history: vec![gbest_x_fit],
                     elapsed: start.elapsed(),
                     evaluation_mode: self.evaluator.mode(),
+                    algo_name: self.name().into(),
+                    algo_config: self.config.to_string(),
                 });
             }
         }
@@ -289,6 +292,8 @@ where
             stop_reason,
             elapsed: start.elapsed(),
             evaluation_mode: self.evaluator.mode(),
+            algo_name: self.name().into(),
+            algo_config: self.config.to_string(),
         };
 
         Ok(result)
@@ -305,6 +310,16 @@ pub struct PsoConfig {
     pub c2: f64,
     /// Define how PSO update particle position if it is out of bounds.
     pub boundary: BoundaryHandling,
+}
+
+impl Display for PsoConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Swarm size: {}, Max.iter: {}, c1: {}, c2: {}",
+            self.swarm_size, self.stopping.max_iterations, self.c1, self.c2
+        )
+    }
 }
 
 impl AlgorithmConfig for PsoConfig {

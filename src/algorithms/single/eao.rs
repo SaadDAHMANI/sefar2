@@ -1,3 +1,4 @@
+use std::fmt::Display;
 // EAO : Enzyme action optimizer
 use std::ops::ControlFlow;
 use std::time::Instant;
@@ -260,6 +261,8 @@ where
                     history: vec![optimal_catalysis],
                     elapsed: start.elapsed(),
                     evaluation_mode: self.evaluator.mode(),
+                    algo_name: self.name().into(),
+                    algo_config: self.config.to_string(),
                 });
             }
         }
@@ -396,6 +399,8 @@ where
             stop_reason,
             elapsed: start.elapsed(),
             evaluation_mode: self.evaluator.mode(),
+            algo_name: self.name().into(),
+            algo_config: self.config.to_string(),
         };
 
         Ok(result)
@@ -428,6 +433,16 @@ impl EaoConfig {
             ec,
             boundary,
         }
+    }
+}
+
+impl Display for EaoConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Enzyme count: {}, Max.iter: {}, Ec: {}",
+            self.enzyme_count, self.stopping.max_iterations, self.ec
+        )
     }
 }
 

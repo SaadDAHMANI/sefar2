@@ -35,6 +35,8 @@ impl SingleResult<Vec<f64>> {
 
     /// Human-readable summary.
     pub fn write_summary_txt<W: Write>(&self, mut w: W) -> io::Result<()> {
+        writeln!(w, "Algorithm    : {}", self.algo_name)?;
+        writeln!(w, "Algo. config : {}", self.algo_config)?;
         writeln!(w, "best fitness : {}", self.best_fitness)?;
         writeln!(w, "iterations   : {}", self.iterations)?;
         writeln!(w, "evaluations  : {}", self.evaluations)?;

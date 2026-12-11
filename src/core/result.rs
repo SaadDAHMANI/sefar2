@@ -14,6 +14,8 @@ pub struct SingleResult<G> {
     pub stop_reason: StopReason,
     pub elapsed: Duration,
     pub evaluation_mode: EvaluationMode,
+    pub algo_name: String,
+    pub algo_config: String,
 }
 
 ///

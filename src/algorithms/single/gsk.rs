@@ -12,6 +12,7 @@
 ///
  */
 
+use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::time::Instant;
 use rand::distr::{Distribution, Uniform};
@@ -508,7 +509,9 @@ where
                     history: vec![bsf_fit_var],
                     elapsed: start.elapsed(),
                     evaluation_mode: self.evaluator.mode(),
-                });
+                    algo_name: self.name().into(),
+                    algo_config: self.config.to_string(),
+                 });
             }
         }
         // ---------------------------------------
@@ -722,8 +725,10 @@ where
             history: run_funcvals,
             stop_reason,
             elapsed: start.elapsed(),
-                    evaluation_mode: self.evaluator.mode(),
-        };
+            evaluation_mode: self.evaluator.mode(),
+            algo_name: self.name().into(),
+            algo_config: self.config.to_string(),
+         };
 
         Ok(result)
     }
@@ -758,8 +763,13 @@ impl GskConfig{
 
     pub fn new(population_size: usize, stopping: Stopping, boundary: BoundaryHandling, partition_size_p: f64, kf:f64, kr:f64, k: f64)-> Self{
         Self { population_size , stopping, boundary, partition_size_p, kf, kr, k }
+    }           
+}
+
+impl Display for GskConfig{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Pop.size: {}, Max.iter: {}, p: {}, kf: {}, kr: {}, k: {}", self.population_size, self.stopping.max_iterations, self.partition_size_p, self.kf, self.kr, self.k)
     }
-            
 }
 
 impl AlgorithmConfig for GskConfig {
