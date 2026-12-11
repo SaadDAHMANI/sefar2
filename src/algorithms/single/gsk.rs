@@ -473,12 +473,8 @@ where
         // Initialize the main population:
         let mut pop = real_uniform(pop_size, &bounds, &mut rng);
        let mut done_evaluations: usize =0;
-       let  max_batch = match self.config.stopping.max_evaluations{
-           Some(fn_evals)=> fn_evals,
-           None => pop_size*(max_iter+1),
-       };
 
-    // eprintln!("pop: {:?}", pop);
+        // eprintln!("pop: {:?}", pop);
         
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
@@ -530,18 +526,15 @@ where
     let mut d_gained_shared_senior = vec![0.0f64; pop_size];
     let problem_size_f64: f64 = problem_size as f64;
 
-    let mut next_batch : usize;
-
       //THE MAIN LOOP
     let stop_reason = loop {
      g += 1;
-     // ----------------------------------------------------------
-             next_batch = max_batch - done_evaluations;
-            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
-            if let Some(r) =
+    
+     // ---------------------------------------------------------
+               if let Some(r) =
                 self.config
                     .stopping
-                    .check(g, done_evaluations, next_batch, bsf_fit_var)
+                    .check(g, done_evaluations, bsf_fit_var)
             {
                 break r;
             }

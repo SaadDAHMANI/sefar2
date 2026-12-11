@@ -278,13 +278,13 @@ where
 
             done_evaluations = (iter - 1) * enzyme_count;
 
-            let next_batch = (max_iter * enzyme_count) - done_evaluations;
+            // let next_batch = (max_iter * enzyme_count) - done_evaluations;
             // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
 
-            if let Some(r) =
-                self.config
-                    .stopping
-                    .check(iter, done_evaluations, next_batch, optimal_catalysis)
+            if let Some(r) = self
+                .config
+                .stopping
+                .check(iter, done_evaluations, optimal_catalysis)
             {
                 break r;
             }

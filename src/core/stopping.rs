@@ -105,19 +105,19 @@ impl Stopping {
         &self,
         iterations: usize,
         evaluations: usize,
-        next_batch: usize,
+        // next_batch: usize,
         best: f64,
     ) -> Option<StopReason> {
         if self.target.is_some_and(|t| best <= t) {
             return Some(StopReason::TargetReached);
         }
+
         if iterations > self.max_iterations {
             return Some(StopReason::MaxIterations);
         }
 
-        if self
-            .max_evaluations
-            .is_some_and(|m| evaluations + next_batch > m)
+        if self.max_evaluations.is_some_and(|m| evaluations >= m)
+        // .is_some_and(|m| evaluations + next_batch > m)
         {
             return Some(StopReason::MaxEvaluations);
         }

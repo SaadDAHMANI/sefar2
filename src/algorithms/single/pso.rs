@@ -171,6 +171,7 @@ where
         // ---------------------------
         // 1st evaluation of candidate solutions
         let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
+        let mut done_evaluations: usize = nop;
         // check computed fitnesses
         // return the candidate solution that produced nan fit.
         if let Some(candidate) = first_nan(&fitness_pbest_x) {
@@ -181,23 +182,16 @@ where
             });
         }
 
-        let mut done_evaluations: usize;
         // ------------------------------------
         // Main PSO loop
         // for iter in 0..max_iter {
 
         let stop_reason = loop {
             iter += 1;
-            //----------------------------------------------------
-            done_evaluations = (iter - 1) * nop;
-
-            let next_batch = (max_iter * nop) - done_evaluations;
-            // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
-
-            if let Some(r) =
-                self.config
-                    .stopping
-                    .check(iter, done_evaluations, next_batch, gbest_x_fit)
+            if let Some(r) = self
+                .config
+                .stopping
+                .check(iter, done_evaluations, gbest_x_fit)
             {
                 break r;
             }
@@ -205,7 +199,7 @@ where
             //Objective function computation
             // Evaluate search agent using objective function
             let fitness_particles = self.evaluator.evaluate(problem, &particles);
-
+            done_evaluations += nop;
             // check computed fitnesses
             // return the error where fitness = nan.
             if let Some(candidate) = first_nan(&fitness_particles) {

@@ -99,7 +99,7 @@ fn gsk_sphere_sequential_test1() {
 fn gsk_cec11_f1_sequential_test1() {
     eprintln!("--> F1 (CEC 2011) - GSK - Sequential.");
 
-    let stopping = Stopping::new(110, Some(5000), None);
+    let stopping = Stopping::new(100, Some(1000), None);
     let population_size = 50;
     let partition_size_p = 0.10;
     let kf = 0.5;
@@ -124,16 +124,17 @@ fn gsk_cec11_f1_sequential_test1() {
                 "Gsk -- iter: {}; best-fit: {:?}. evaluations: {}",
                 p.iteration, p.best_fitness, p.evaluations,
             );
+
             ControlFlow::Continue(())
         } else {
             ControlFlow::Break(())
         }
     });
 
-    if let Ok(res) = algox.optimize(&mut problem) {
-        eprintln!("Summary:");
-        res.write_summary_txt(std::io::stdout())
-            .expect("Cannot dispaly optimization summary!");
+    if let Ok(_res) = algox.optimize(&mut problem) {
+        // eprintln!("Summary:");
+        // res.write_summary_txt(std::io::stdout())
+        //   .expect("Cannot dispaly optimization summary!");
     };
 }
 
