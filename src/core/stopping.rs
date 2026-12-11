@@ -162,6 +162,6 @@ mod tests {
     #[test]
     fn check_reports_budget() {
         let s = Stopping::default().with_max_evaluations(100);
-        assert_eq!(s.check(0, 95, 10, 1.0), Some(StopReason::MaxEvaluations));
+        assert_eq!(s.check(0, 95, 1.0), Some(StopReason::MaxEvaluations));
     }
 }

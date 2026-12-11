@@ -4,7 +4,7 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::time::Instant;
 
-use crate::operators::init::{fill_by_random_uniform, real_uniform, real_uniform_one};
+use crate::operators::init::{fill_by_random_uniform, real_uniform};
 use crate::{
     core::{
         callback::{Callback, Progress},
@@ -124,26 +124,36 @@ where
         let mut iter: usize = 0;
 
         let mut rng = rand::rng();
-        // init. a random best solution
-        let mut gbest_x = real_uniform_one(&bounds, &mut rng);
-        // evaluate the 1st best solution
-        let mut gbest_x_fit: f64 = self.evaluator.evaluate_one(problem, &gbest_x);
-
-        // check of f_obj fn returned feasible fitness values.
-        if gbest_x_fit.is_nan() {
-            return Err(Error::NonFiniteFitness {
-                iteration: 0,
-                candidate: 0,
-                genome: gbest_x,
-            });
-        }
-        //----------------------------------------------------
-        cgcurve[0] = gbest_x_fit; // save the 1st evaluation.
-
         let mut particles = real_uniform(nop, &bounds, &mut rng);
 
         //initialize pbest_x population with (fitness = f64::MAX)
         let mut pbest_x = real_uniform(nop, &bounds, &mut rng);
+
+        // ---------------------------
+        // 1st evaluation of candidate solutions
+        let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
+        let mut done_evaluations: usize = nop;
+        // check computed fitnesses
+        // return the candidate solution that produced nan fit.
+        if let Some(candidate) = first_nan(&fitness_pbest_x) {
+            return Err(Error::NonFiniteFitness {
+                iteration: iter,
+                candidate,
+                genome: pbest_x[candidate].clone(),
+            });
+        };
+
+        // get the best solution and its index
+        let (bs_indx, bsfit) =
+            crate::utils::min_with_index(&fitness_pbest_x).unwrap_or((0, fitness_pbest_x[0]));
+
+        // init. a random best solution
+        let mut gbest_x = pbest_x[bs_indx].clone();
+        // evaluate the 1st best solution
+        let mut gbest_x_fit = bsfit;
+
+        //----------------------------------------------------
+        cgcurve[0] = gbest_x_fit; // save the 1st evaluation.
 
         // Callback after init.
         if let Some(cb) = self.callback.as_mut() {
@@ -167,22 +177,7 @@ where
                     algo_config: self.config.to_string(),
                 });
             }
-        }
-        // ---------------------------
-        // 1st evaluation of candidate solutions
-        let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
-        let mut done_evaluations: usize = nop;
-        // check computed fitnesses
-        // return the candidate solution that produced nan fit.
-        if let Some(candidate) = first_nan(&fitness_pbest_x) {
-            return Err(Error::NonFiniteFitness {
-                iteration: iter,
-                candidate,
-                genome: pbest_x[candidate].clone(),
-            });
-        }
-
-        // ------------------------------------
+        } // ------------------------------------
         // Main PSO loop
         // for iter in 0..max_iter {
 

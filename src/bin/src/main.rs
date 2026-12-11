@@ -12,7 +12,7 @@ fn main() {
     gsk_cec11_f1_sequential_test1();
     //  eao_sphere_sequential_test1();
     //  pso_sphere_sequential_test1();
-    // pso_sphere_sequential_print_simple_test();
+    pso_sphere_sequential_print_simple_test();
     // pso_sphere_sequential_print_every_test();
     // let _ = pso_sphere_parallel_test1();
     // pso_sphere_parallel_print_every();
@@ -177,7 +177,7 @@ fn pso_sphere_sequential_print_simple_test() {
         c1: 2.0,
         c2: 2.0,
         swarm_size: 10,
-        stopping: Stopping::default(),
+        stopping: Stopping::new(20, Some(288), None),
         boundary: BoundaryHandling::Clamp,
     };
 
