@@ -472,13 +472,18 @@ where
 
         // Initialize the main population:
         let mut pop = real_uniform(pop_size, &bounds, &mut rng);
+       let mut done_evaluations: usize =0;
+       let  max_batch = match self.config.stopping.max_evaluations{
+           Some(fn_evals)=> fn_evals,
+           None => pop_size*(max_iter+1),
+       };
 
-        // eprintln!("pop: {:?}", pop);
+    // eprintln!("pop: {:?}", pop);
         
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
         let mut fitness = self.evaluator.evaluate(problem, &pop);
-
+        done_evaluations += pop_size;
         // check if f_obj returned feasible fitness values
         if let Some(candidate) = first_nan(&fitness) {
             return Err(Error::NonFiniteFitness {
@@ -486,9 +491,8 @@ where
                 candidate,
                 genome: pop[candidate].clone(),
             });
-        }
-
-        // get the best solution and its index
+        };
+                // get the best solution and its index
         let (bs_indx, bsfit) = min_with_index(&fitness).unwrap_or((0, fitness[0]));
 
         // Save the best fitness value for convergence trend:
@@ -498,7 +502,7 @@ where
 
         // Callback after init.
         if let Some(cb) = self.callback.as_mut() {
-            let info = Progress::new(0, 1, bsf_solution.as_slice(), bsf_fit_var);
+            let info = Progress::new(0, done_evaluations, bsf_solution.as_slice(), bsf_fit_var);
             if cb(&info).is_break() {
                 return Ok(SingleResult {
                     best_genome: bsf_solution,
@@ -526,14 +530,13 @@ where
     let mut d_gained_shared_senior = vec![0.0f64; pop_size];
     let problem_size_f64: f64 = problem_size as f64;
 
-    let mut done_evaluations: usize;
- 
+    let mut next_batch : usize;
+
       //THE MAIN LOOP
     let stop_reason = loop {
      g += 1;
      // ----------------------------------------------------------
-         done_evaluations = (g - 1) * pop_size;
-            let next_batch = (max_iter * pop_size) - done_evaluations;
+             next_batch = max_batch - done_evaluations;
             // eprintln!("iter : {} .. next_batch : {}", iter, next_batch);
             if let Some(r) =
                 self.config
@@ -661,6 +664,7 @@ where
                              // Objective function evaluation for childrens
                            //  self.evaluate_solutions(&mut ui, &mut children_fitness);
                            let children_fitness = self.evaluator.evaluate(problem, &ui);
+                            done_evaluations += pop_size;                           
                            // check fitness
                            if let Some(candidate) = first_nan(&children_fitness){
                               return  Err(Error::NonFiniteFitness { iteration: g, candidate, genome: ui[candidate].clone()});

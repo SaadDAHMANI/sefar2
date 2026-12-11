@@ -99,7 +99,7 @@ fn gsk_sphere_sequential_test1() {
 fn gsk_cec11_f1_sequential_test1() {
     eprintln!("--> F1 (CEC 2011) - GSK - Sequential.");
 
-    let stopping = Stopping::new(400, None, None);
+    let stopping = Stopping::new(100, None, None);
     let population_size = 50;
     let partition_size_p = 0.10;
     let kf = 0.5;
@@ -121,8 +121,8 @@ fn gsk_cec11_f1_sequential_test1() {
     let mut algox = Gsk::new(config, Sequential).with_callback(|p| {
         if p.best_fitness > 1e-7 {
             eprintln!(
-                "Gsk -- iter: {}; best-fit: {:?}.",
-                p.iteration, p.best_fitness
+                "Gsk -- iter: {}; best-fit: {:?}. evaluations: {}",
+                p.iteration, p.best_fitness, p.evaluations,
             );
             ControlFlow::Continue(())
         } else {
