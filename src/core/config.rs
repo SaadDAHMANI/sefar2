@@ -3,7 +3,7 @@
 use super::error::{Error, Issue};
 use super::stopping::Stopping;
 
-pub trait AlgorithmConfig: Clone {
+pub trait AlgorithmConfig: Clone + serde::Serialize {
     /// Number of candidates evaluated per iteration (swarm size, population size...).
     fn population_size(&self) -> usize;
 
@@ -34,5 +34,8 @@ pub trait AlgorithmConfig: Clone {
         } else {
             Err(Error::InvalidConfig { issues })
         }
+    }
+    fn parameters(&self) -> serde_json::Value {
+        serde_json::to_value(self).unwrap_or(serde_json::Value::Null)
     }
 }

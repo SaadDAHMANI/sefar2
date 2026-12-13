@@ -16,6 +16,7 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::time::Instant;
 use rand::distr::{Distribution, Uniform};
+use serde::Serialize;
 
 use crate::operators::init::real_uniform;
 use crate::{
@@ -731,7 +732,7 @@ where
     }
 }
 // *********************************************************************
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct GskConfig {
     /// Number of search agents.
     pub population_size: usize,

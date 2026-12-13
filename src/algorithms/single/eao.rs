@@ -1,5 +1,6 @@
 use std::fmt::Display;
 // EAO : Enzyme action optimizer
+use serde::Serialize;
 use std::ops::ControlFlow;
 use std::time::Instant;
 
@@ -429,7 +430,7 @@ where
 }
 
 // -----------------------------------------------------------
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct EaoConfig {
     pub enzyme_count: usize,
     pub stopping: Stopping,

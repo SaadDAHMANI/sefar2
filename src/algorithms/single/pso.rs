@@ -4,6 +4,8 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::time::Instant;
 
+use serde::Serialize;
+
 use crate::operators::init::{fill_by_random_uniform, real_uniform};
 use crate::{
     core::{
@@ -289,7 +291,7 @@ where
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct PsoConfig {
     pub swarm_size: usize,
     pub stopping: Stopping,

@@ -1,6 +1,8 @@
 use rand::{Rng, RngExt};
+use serde::Serialize;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum BoundaryHandling {
     Clamp,
     Reflect,

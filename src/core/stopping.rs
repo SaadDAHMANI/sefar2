@@ -1,5 +1,5 @@
 use crate::core::error::Issue;
-
+use serde::Serialize;
 // stopping criteria file
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,7 +12,7 @@ pub enum StopReason {
 
 /// Stopping criteria shared by all algorithms.
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
 #[must_use = "builder methods return a new value"]
 pub struct Stopping {
     pub max_iterations: usize,
