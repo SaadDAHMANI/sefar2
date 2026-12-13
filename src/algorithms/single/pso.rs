@@ -143,7 +143,7 @@ where
 
         // ---------------------------
         // 1st evaluation of candidate solutions
-        let fitness_pbest_x = self.evaluator.evaluate(problem, &mut pbest_x);
+        let fitness_pbest_x = self.evaluator.evaluate(problem, &pbest_x);
         let mut done_evaluations: usize = nop;
         // check computed fitnesses
         // return the candidate solution that produced nan fit.
@@ -204,7 +204,7 @@ where
             //------------------------------------------------------------
             //Objective function computation
             // Evaluate search agent using objective function
-            let fitness_particles = self.evaluator.evaluate(problem, &mut particles);
+            let fitness_particles = self.evaluator.evaluate(problem, &particles);
             done_evaluations += nop;
             // check computed fitnesses
             // return the error where fitness = nan.

@@ -480,7 +480,7 @@ let run_info = RunInfo { algorithm:self.name().into(),
         
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
-        let mut fitness = self.evaluator.evaluate(problem, &mut pop);
+        let mut fitness = self.evaluator.evaluate(problem, &pop);
         done_evaluations += pop_size;
         // check if f_obj returned feasible fitness values
         if let Some(candidate) = first_nan(&fitness) {
@@ -658,7 +658,7 @@ let run_info = RunInfo { algorithm:self.name().into(),
                           
                              // Objective function evaluation for childrens
                            //  self.evaluate_solutions(&mut ui, &mut children_fitness);
-                           let children_fitness = self.evaluator.evaluate(problem, &mut ui);
+                           let children_fitness = self.evaluator.evaluate(problem, &ui);
                             done_evaluations += pop_size;                           
                            // check fitness
                            if let Some(candidate) = first_nan(&children_fitness){
