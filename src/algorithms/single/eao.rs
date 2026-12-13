@@ -226,7 +226,7 @@ where
         // ______________ fitness evaluation ___________________________
         //Evaluation of search agents
         // =============================================================
-        let mut reaction_rate = self.evaluator.evaluate(problem, &substrate_pool);
+        let mut reaction_rate = self.evaluator.evaluate(problem, &mut substrate_pool);
 
         let mut done_evaluations: usize = enzyme_count;
 
@@ -317,7 +317,7 @@ where
                 //  FirstEvaluation = EvaluateCatalysis(FirstSubstratePosition);
                 _first_evaluation = self
                     .evaluator
-                    .evaluate_one(problem, &first_substrate_position);
+                    .evaluate_one(problem, &mut first_substrate_position);
                 done_evaluations += 1;
 
                 if _first_evaluation.is_nan() {
@@ -353,7 +353,7 @@ where
                     ub,
                 );
 
-                _candidate_a_fitness = self.evaluator.evaluate_one(problem, &candidate_a);
+                _candidate_a_fitness = self.evaluator.evaluate_one(problem, &mut candidate_a);
                 if _candidate_a_fitness.is_nan() {
                     return Err(Error::NonFiniteFitness {
                         iteration: iter,
@@ -362,7 +362,7 @@ where
                     });
                 };
 
-                _candidate_b_fitness = self.evaluator.evaluate_one(problem, &candidate_b);
+                _candidate_b_fitness = self.evaluator.evaluate_one(problem, &mut candidate_b);
 
                 if _candidate_b_fitness.is_nan() {
                     return Err(Error::NonFiniteFitness {

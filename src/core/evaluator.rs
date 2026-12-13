@@ -10,10 +10,10 @@ use std::sync::{Mutex, OnceLock};
 /// Evaluate Genomes using objective function.
 ///
 pub trait Evaluator<P: Problem> {
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness>;
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness>;
 
     /// Evaluate one genome.
-    fn evaluate_one(&self, problem: &mut P, genome: &P::Genome) -> P::Fitness {
+    fn evaluate_one(&self, problem: &mut P, genome: &mut P::Genome) -> P::Fitness {
         problem.evaluate(genome)
     }
 
@@ -27,7 +27,7 @@ pub trait Evaluator<P: Problem> {
 pub struct Sequential;
 
 impl<P: Problem> Evaluator<P> for Sequential {
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness> {
         // No clone: the problem is mutated in place.
         pop.iter().map(|g| problem.evaluate(g)).collect()
     }
@@ -100,7 +100,7 @@ where
     /// later call (call `reset` to clone again). A worker only uses the copy at its
     /// own thread index, so the result never depends on which thread evaluates a
     /// candidate, provided `evaluate` does not depend on state left by earlier calls.
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness> {
         let copies = self.copies.get_or_init(|| {
             (0..self.threads())
                 .map(|_| Mutex::new(problem.clone()))
