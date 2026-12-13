@@ -21,7 +21,7 @@ pub trait Evaluator<P: Problem> {
 }
 
 ///
-/// Sequential optimization.
+/// Sequential objective function evaluation.
 ///
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Sequential;
