@@ -74,6 +74,7 @@ impl<T> SingleObjectiveBinary for T where
 
 /// Lower bound, Upper bound and Dimensions for real problems.
 ///
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Bounds {
     pub lower: Vec<f64>,
     pub upper: Vec<f64>,

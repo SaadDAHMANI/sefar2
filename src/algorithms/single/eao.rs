@@ -16,7 +16,7 @@ use crate::{
         evaluator::Evaluator,
         optimizer::Optimizer,
         problem::SingleObjectiveReal,
-        result::SingleResult,
+        result::{RunInfo, SingleResult},
         stopping::{StopReason, Stopping},
         validate::{first_nan, validate_bounds},
     },
@@ -184,9 +184,18 @@ where
 
         let max_iter: usize = self.config.stopping.max_iterations;
 
+        let (mut rng, seed) = utils::make_rng(None);
+
         let ub = &bounds.upper;
         let lb = &bounds.lower;
         let ec = self.config.ec;
+        let run_info = RunInfo {
+            algorithm: self.name().into(),
+            parameters: self.config.parameters(),
+            evaluator: self.evaluator.mode(),
+            dimension: active_site_dimension,
+            seed,
+        };
 
         // let mut reaction_rate: Vec<f64> = vec![0.0; enzyme_count];
 
@@ -211,7 +220,6 @@ where
         let mut _candidate_b_fitness: f64 = 0.0;
 
         // =============================================================
-        let (mut rng, _seed) = utils::make_rng(None);
 
         let mut substrate_pool = real_uniform(enzyme_count, &bounds, &mut rng); // self.initialize(self.params, InitializationMode::RealUniform);
 
@@ -263,9 +271,8 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![optimal_catalysis],
                     elapsed: start.elapsed(),
-                    evaluation_mode: self.evaluator.mode(),
-                    algo_name: self.name().into(),
-                    algo_config: self.config.to_string(),
+                    info: run_info,
+                    bounds: Some(bounds),
                 });
             }
         }
@@ -420,9 +427,8 @@ where
             history: convergence_curve,
             stop_reason,
             elapsed: start.elapsed(),
-            evaluation_mode: self.evaluator.mode(),
-            algo_name: self.name().into(),
-            algo_config: self.config.to_string(),
+            info: run_info,
+            bounds: Some(bounds),
         };
 
         Ok(result)

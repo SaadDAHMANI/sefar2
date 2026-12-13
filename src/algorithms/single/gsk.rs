@@ -27,7 +27,7 @@ use crate::{
         evaluator::Evaluator,
         optimizer::Optimizer,
         problem::{SingleObjectiveReal, Bounds},
-        result::SingleResult,
+        result::{SingleResult, RunInfo},
         stopping::{StopReason, Stopping},
         validate::{first_nan, validate_bounds},
     },
@@ -457,7 +457,9 @@ where
         let bounds = problem.domain();
         let problem_size: usize = bounds.dimension();
         // --------------
-
+let (mut rng, seed) = make_rng(None);
+let run_info = RunInfo { algorithm:self.name().into(),
+     parameters: self.config.parameters(), evaluator: self.evaluator.mode(), dimension: problem_size, seed }; 
         // let mut children_fitness: Vec<f64> = vec![0.0f64; pop_size];
         let mut run_funcvals: Vec<f64> = vec![0.0f64; max_iter + 1];
         // ------------------------------------------------------------
@@ -467,8 +469,7 @@ where
         //------------------------------------------------------------------------
         let g_max_f64: f64 = max_iter as f64;
         // init random generator:
-        let (mut rng, _seed) = make_rng(None);
-        // intialize the old population
+                // intialize the old population
         let mut ui = real_uniform(pop_size, &bounds, &mut rng);
 
         // Initialize the main population:
@@ -509,10 +510,10 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![bsf_fit_var],
                     elapsed: start.elapsed(),
-                    evaluation_mode: self.evaluator.mode(),
-                    algo_name: self.name().into(),
-                    algo_config: self.config.to_string(),
-                 });
+                    info : run_info,
+                    bounds : Some(bounds),
+
+                                     });
             }
         }
         // ---------------------------------------
@@ -723,9 +724,8 @@ where
             history: run_funcvals,
             stop_reason,
             elapsed: start.elapsed(),
-            evaluation_mode: self.evaluator.mode(),
-            algo_name: self.name().into(),
-            algo_config: self.config.to_string(),
+  info: run_info,
+            bounds: Some(bounds),
          };
 
         Ok(result)

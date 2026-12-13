@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use serde::Serialize;
 
+use crate::core::result::RunInfo;
 use crate::operators::init::{fill_by_random_uniform, real_uniform};
 use crate::{
     core::{
@@ -92,6 +93,16 @@ where
 
         let max_iter = self.config.stopping.max_iterations;
         let nop = self.config.swarm_size;
+
+        let (mut rng, seed) = crate::utils::make_rng(None);
+
+        let run_info = RunInfo {
+            algorithm: self.name().into(),
+            parameters: self.config.parameters(),
+            evaluator: self.evaluator.mode(),
+            dimension: dim,
+            seed,
+        };
         // --------------------------------------
         // Define the PSO's paramters
         let c1: f64 = self.config.c1;
@@ -125,7 +136,6 @@ where
 
         let mut iter: usize = 0;
 
-        let mut rng = rand::rng();
         let mut particles = real_uniform(nop, &bounds, &mut rng);
 
         //initialize pbest_x population with (fitness = f64::MAX)
@@ -174,9 +184,8 @@ where
                     stop_reason: StopReason::Callback,
                     history: vec![gbest_x_fit],
                     elapsed: start.elapsed(),
-                    evaluation_mode: self.evaluator.mode(),
-                    algo_name: self.name().into(),
-                    algo_config: self.config.to_string(),
+                    info: run_info,
+                    bounds: Some(bounds),
                 });
             }
         } // ------------------------------------
@@ -282,9 +291,8 @@ where
             history: cgcurve,
             stop_reason,
             elapsed: start.elapsed(),
-            evaluation_mode: self.evaluator.mode(),
-            algo_name: self.name().into(),
-            algo_config: self.config.to_string(),
+            info: run_info,
+            bounds: Some(bounds),
         };
 
         Ok(result)

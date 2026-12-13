@@ -124,7 +124,7 @@ where
     }
 }
 // ------------------------------------------------------------------------------------------
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EvaluationMode {
     Sequential,
     Parallel(usize),
