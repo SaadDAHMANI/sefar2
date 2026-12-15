@@ -480,11 +480,8 @@ where
         
         //  Objective function evaluation:
         //  self.evaluate_solutions(&mut pop, &mut fitness);
-          let mut total = std::time::Duration::ZERO;
-          let chronos = Instant::now();
-        let mut fitness = self.evaluator.evaluate(problem, &pop);
-        total += chronos.elapsed();
-        
+         
+        let mut fitness = self.evaluator.evaluate(problem, &pop);       
         done_evaluations += pop_size;
         // check if f_obj returned feasible fitness values
         if let Some(candidate) = first_nan(&fitness) {
@@ -662,11 +659,8 @@ where
                           
                              // Objective function evaluation for childrens
                            //  self.evaluate_solutions(&mut ui, &mut children_fitness);
-                           let chronos = Instant::now();
-                           let children_fitness = self.evaluator.evaluate(problem, &ui);
-
-                           total += chronos.elapsed();
-                           
+                        
+                           let children_fitness = self.evaluator.evaluate(problem, &ui);                          
                             done_evaluations += pop_size;                           
                            // check fitness
                            if let Some(candidate) = first_nan(&children_fitness){
@@ -735,8 +729,6 @@ where
   info: run_info,
             bounds: Some(bounds),
          };
-
-         eprintln!("Objective function evaluation time : {:?}", total);
 
         Ok(result)
     }
