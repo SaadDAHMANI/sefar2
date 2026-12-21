@@ -726,7 +726,7 @@ where
             history: run_funcvals,
             stop_reason,
             elapsed: start.elapsed(),
-  info: run_info,
+            info: run_info,
             bounds: Some(bounds),
          };
 
