@@ -15,7 +15,7 @@ impl Problem for OneMax {
         self.n
     }
 
-    fn evaluate(&mut self, x: &Vec<bool>) -> f64 {
+    fn evaluate(&mut self, x: &mut Vec<bool>) -> f64 {
         // minimization convention: fewer ones = better
         -(x.iter().filter(|&&b| b).count() as f64)
     }

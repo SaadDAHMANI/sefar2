@@ -22,7 +22,7 @@ impl Problem for Cec11F1 {
         Bounds::uniform(-6.4, 6.35, 6)
     }
 
-    fn evaluate(&mut self, genome: &Self::Genome) -> Self::Fitness {
+    fn evaluate(&mut self, genome: &mut Self::Genome) -> Self::Fitness {
         let theta = 2.0 * std::f64::consts::PI / 100.0;
         let (a1, w1, a2, w2, a3, w3) = (
             genome[0], genome[1], genome[2], genome[3], genome[4], genome[5],

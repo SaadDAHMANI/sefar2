@@ -19,7 +19,7 @@ impl Problem for F2 {
         Bounds::uniform(-100.0, 100.0, self.dim)
     }
 
-    fn evaluate(&mut self, genome: &Self::Genome) -> Self::Fitness {
+    fn evaluate(&mut self, genome: &mut Self::Genome) -> Self::Fitness {
         genome
             .iter()
             .enumerate()

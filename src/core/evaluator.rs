@@ -6,14 +6,15 @@ use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::fmt::Display;
 use std::sync::{Mutex, OnceLock};
+
 // ------------------------------------------------------------------------------------------
 /// Evaluate Genomes using objective function.
 ///
 pub trait Evaluator<P: Problem> {
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness>;
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness>;
 
     /// Evaluate one genome.
-    fn evaluate_one(&self, problem: &mut P, genome: &P::Genome) -> P::Fitness {
+    fn evaluate_one(&self, problem: &mut P, genome: &mut P::Genome) -> P::Fitness {
         problem.evaluate(genome)
     }
 
@@ -27,9 +28,11 @@ pub trait Evaluator<P: Problem> {
 pub struct Sequential;
 
 impl<P: Problem> Evaluator<P> for Sequential {
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness> {
         // No clone: the problem is mutated in place.
-        pop.iter().map(|g| problem.evaluate(g)).collect()
+        pop.iter_mut()
+            .map(|mut g| problem.evaluate(&mut g))
+            .collect()
     }
 
     fn mode(&self) -> EvaluationMode {
@@ -92,7 +95,7 @@ impl<P> Parallel<P> {
 impl<P> Evaluator<P> for Parallel<P>
 where
     P: Problem + Clone + Send,
-    P::Genome: Sync,
+    P::Genome: Send,
     P::Fitness: Send,
 {
     /// Evaluates the batch in parallel, with one problem copy per worker thread.
@@ -100,7 +103,7 @@ where
     /// later call (call `reset` to clone again). A worker only uses the copy at its
     /// own thread index, so the result never depends on which thread evaluates a
     /// candidate, provided `evaluate` does not depend on state left by earlier calls.
-    fn evaluate(&self, problem: &mut P, pop: &[P::Genome]) -> Vec<P::Fitness> {
+    fn evaluate(&self, problem: &mut P, pop: &mut [P::Genome]) -> Vec<P::Fitness> {
         let copies = self.copies.get_or_init(|| {
             (0..self.threads())
                 .map(|_| Mutex::new(problem.clone()))
@@ -108,7 +111,8 @@ where
         });
 
         self.pool.install(|| {
-            pop.par_iter()
+            // pop.par_iter()
+            pop.par_iter_mut()
                 .map(|g| {
                     let i = rayon::current_thread_index().expect("not in pool");
                     // A panic in an earlier objective call poisons the lock;

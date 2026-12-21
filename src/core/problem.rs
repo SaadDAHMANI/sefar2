@@ -42,7 +42,7 @@ pub trait Problem {
     ///  }
     /// }
     /// ```
-    fn evaluate(&mut self, genome: &Self::Genome) -> Self::Fitness;
+    fn evaluate(&mut self, genome: &mut Self::Genome) -> Self::Fitness;
     fn domain(&self) -> Self::Domain;
 }
 

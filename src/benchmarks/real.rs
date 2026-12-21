@@ -22,7 +22,7 @@ impl Problem for Sphere {
         Bounds::uniform(-100.0, 100.0, self.dim)
     }
 
-    fn evaluate(&mut self, x: &Vec<f64>) -> f64 {
+    fn evaluate(&mut self, x: &mut Vec<f64>) -> f64 {
         x.iter().map(|v| v * v).sum()
     }
 }
@@ -47,7 +47,7 @@ impl Problem for SumAbsFunction {
         Bounds::uniform(-100.0, 100.0, self.dim)
     }
 
-    fn evaluate(&mut self, genome: &Self::Genome) -> Self::Fitness {
+    fn evaluate(&mut self, genome: &mut Self::Genome) -> Self::Fitness {
         genome.iter().map(|x| x.abs()).sum()
     }
 }
