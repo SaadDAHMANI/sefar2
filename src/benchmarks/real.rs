@@ -29,6 +29,7 @@ impl Problem for Sphere {
 
 /// Sum |x| benchmark function.
 /// for genome = {x1, x2, ... xn}, the objective function is: Minimize (|x1| + |x2| + ... |xn|).
+#[derive(Debug, Clone, Copy)]
 pub struct SumAbsFunction {
     pub dim: usize,
 }
