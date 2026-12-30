@@ -353,24 +353,18 @@ where
                     ub,
                 );
 
-                _candidate_a_fitness = self.evaluator.evaluate_one(problem, &candidate_a);
-                if _candidate_a_fitness.is_nan() {
+                let candidates_a_b = [candidate_a.clone(), candidate_b.clone()];
+                let tmp_fit = self.evaluator.evaluate(problem, &candidates_a_b);
+
+                if let Some(index) = first_nan(&tmp_fit) {
                     return Err(Error::NonFiniteFitness {
                         iteration: iter,
-                        candidate: 2,
-                        genome: candidate_a,
+                        candidate: index,
+                        genome: candidates_a_b[index].clone(),
                     });
                 };
-
-                _candidate_b_fitness = self.evaluator.evaluate_one(problem, &candidate_b);
-
-                if _candidate_b_fitness.is_nan() {
-                    return Err(Error::NonFiniteFitness {
-                        iteration: iter,
-                        candidate: 3,
-                        genome: candidate_b,
-                    });
-                }
+                _candidate_a_fitness = tmp_fit[0];
+                _candidate_b_fitness = tmp_fit[1];
 
                 done_evaluations += 2;
 
