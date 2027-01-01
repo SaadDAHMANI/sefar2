@@ -1,5 +1,6 @@
 // Algorithms mod
 
+pub mod binary;
 pub mod single;
 
 //----------------------------
