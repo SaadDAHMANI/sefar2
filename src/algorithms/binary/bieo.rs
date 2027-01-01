@@ -1,8 +1,51 @@
 // Binary Equilibrium Optimizer
 //
-use crate::prelude::{AlgorithmConfig, BoundaryHandling, Issue, Stopping};
-use serde::Serialize;
+
 use std::fmt::Display;
+use std::ops::ControlFlow;
+use std::time::Instant;
+
+use serde::Serialize;
+
+use crate::operators::init::{fill_by_random_uniform, real_uniform};
+use crate::{
+    core::{
+        callback::{Callback, Progress},
+        config::AlgorithmConfig,
+        error::{Error, Issue},
+        evaluator::Evaluator,
+        optimizer::Optimizer,
+        problem::SingleObjectiveReal,
+        result::{RunInfo, SingleResult},
+        stopping::{StopReason, Stopping},
+        validate::{first_nan, validate_bounds},
+    },
+    operators::boundary::BoundaryHandling,
+};
+// ------------------------------
+pub struct BiEo<'a, E> {
+    config: EoConfig,
+    evaluator: E,
+    callback: Option<Callback<'a>>,
+}
+
+impl<'a, E> BiEo<'a, E> {
+    pub fn new(config: EoConfig, evaluator: E) -> Self {
+        Self {
+            config,
+            evaluator,
+            callback: None,
+        }
+    }
+
+    pub fn with_callback<F>(mut self, f: F) -> Self
+    where
+        F: FnMut(&Progress<'_, [f64]>) -> ControlFlow<()> + Send + 'a,
+    {
+        self.callback = Some(Box::new(f));
+        self
+    }
+}
 
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct EoConfig {

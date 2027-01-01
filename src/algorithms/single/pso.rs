@@ -6,7 +6,6 @@ use std::time::Instant;
 
 use serde::Serialize;
 
-use crate::core::result::RunInfo;
 use crate::operators::init::{fill_by_random_uniform, real_uniform};
 use crate::{
     core::{
@@ -16,7 +15,7 @@ use crate::{
         evaluator::Evaluator,
         optimizer::Optimizer,
         problem::SingleObjectiveReal,
-        result::SingleResult,
+        result::{RunInfo, SingleResult},
         stopping::{StopReason, Stopping},
         validate::{first_nan, validate_bounds},
     },
