@@ -63,14 +63,9 @@ impl<T> SingleObjectiveReal for T where T: Problem<Genome = Vec<f64>, Fitness = 
     message = "`{Self}` is not a single-objective binary problem",
     note = "requires Genome = Vec<bool>, Fitness = f64, Domain = usize"
 )]
-pub trait SingleObjectiveBinary:
-    Problem<Genome = Vec<bool>, Fitness = f64, Domain = usize>
-{
-}
-impl<T> SingleObjectiveBinary for T where
-    T: Problem<Genome = Vec<bool>, Fitness = f64, Domain = usize>
-{
-}
+pub trait SingleObjectiveBinary: Problem<Genome = Vec<u8>, Fitness = f64, Domain = usize> {}
+impl<T> SingleObjectiveBinary for T where T: Problem<Genome = Vec<u8>, Fitness = f64, Domain = usize>
+{}
 
 /// Lower bound, Upper bound and Dimensions for real problems.
 ///
